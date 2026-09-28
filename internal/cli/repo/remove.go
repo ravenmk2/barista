@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/output"
 	"barista/internal/workspace"
 )
@@ -20,9 +21,10 @@ func removeCmd() *cobra.Command {
 		Use:               "remove <name>",
 		ValidArgsFunction: comp.Fn(comp.RepoNames),
 		Short:             "Unregister a repository (keeps the checkout on disk)",
-		Long: "Unregister a repository from .barista/repos.json. The checkout stays on disk\n" +
+		Long:              "Unregister a repository from .barista/repos.json, keeping the checkout on disk unless --delete is given.",
+		Annotations: map[string]string{doc.DetailKey: "Unregister a repository from .barista/repos.json. The checkout stays on disk\n" +
 			"unless --delete is given, which removes it after confirmation (requires the path\n" +
-			"to be a git checkout).",
+			"to be a git checkout)."},
 		Example: `  barista repo remove order-service
   barista repo remove order-service --delete --yes`,
 		Args: cobra.ExactArgs(1),

@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/maven"
 	"barista/internal/output"
 )
@@ -18,9 +19,10 @@ func listCmd() *cobra.Command {
 		Use:     "list",
 		Aliases: []string{"ls"},
 		Short:   "List registered Maven installations",
-		Long: "List the registered Maven installations as a NAME/VERSION/PATH/TAGS table. No workspace required; workspace properties are read only to annotate the effective default.\n" +
+		Long:    "List the registered Maven installations with their version, path and tags (effective default, managed). No workspace required.",
+		Annotations: map[string]string{doc.DetailKey: "List the registered Maven installations as a NAME/VERSION/PATH/TAGS table. No workspace required; workspace properties are read only to annotate the effective default.\n" +
 			"Tags mark the effective default (default:user or default:workspace — a workspace override wins) and barista-managed installs (managed).\n" +
-			"JSON detail carries version, managed, and for the default entry default plus defaultSource.",
+			"JSON detail carries version, managed, and for the default entry default plus defaultSource."},
 		Example: `  barista maven list
   barista maven list --json`,
 		Args: cobra.NoArgs,

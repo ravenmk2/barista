@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/maven"
 	"barista/internal/output"
 )
@@ -19,9 +20,10 @@ func uninstallCmd() *cobra.Command {
 		Use:               "uninstall <name>",
 		ValidArgsFunction: comp.Fn(comp.MavenNames),
 		Short:             "Delete a barista-installed Maven from disk and unregister it",
-		Long: "Delete a barista-managed Maven installation from disk (its directory under the managed install dir) and unregister it. Entries registered with add are refused (MAVEN_NOT_MANAGED) — use remove to unregister those without deleting files.\n" +
+		Long:              "Delete a barista-managed Maven installation from disk and unregister it. Deletion is confirmed first on a TTY; a non-TTY run requires --yes.",
+		Annotations: map[string]string{doc.DetailKey: "Delete a barista-managed Maven installation from disk (its directory under the managed install dir) and unregister it. Entries registered with add are refused (MAVEN_NOT_MANAGED) — use remove to unregister those without deleting files.\n" +
 			"Deletion is confirmed first: a TTY asks \"delete <dir>? [y/N]\" (default no; n aborts as skipped, exit 0). A non-TTY run without --yes exits 2 with CONFIRMATION_REQUIRED — pass --yes to pre-answer the prompt.\n" +
-			"If the entry was the default, the default is cleared (JSON detail clearedDefault). Deleting a directory that is already gone still unregisters (detail deleted=false).",
+			"If the entry was the default, the default is cleared (JSON detail clearedDefault). Deleting a directory that is already gone still unregisters (detail deleted=false)."},
 		Example: `  barista maven uninstall maven-3.9.11 --yes`,
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

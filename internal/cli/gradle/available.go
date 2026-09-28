@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/gradle"
 	"barista/internal/output"
 	"barista/internal/toolversion"
@@ -17,13 +18,14 @@ func availableCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "available",
 		Short: "List Gradle versions available for download from services.gradle.org",
-		Long: "Query services.gradle.org for downloadable versions (network required).\n" +
+		Long:  "Query services.gradle.org for downloadable Gradle versions (network required). The default view is the newest final of each minor line within the two newest major lines; --all lists every version, including rc/milestone prereleases.",
+		Annotations: map[string]string{doc.DetailKey: "Query services.gradle.org for downloadable versions (network required).\n" +
 			"The default view is the newest final of each minor line within the two newest major lines;\n" +
 			"--all lists every version, including rc/milestone prereleases.\n" +
 			"The installed tag compares versions against the registry, regardless of registry names.\n" +
 			"Text output is a VERSION/TAGS table (tags: latest, installed, rc/milestone);\n" +
 			"--json adds detail keys version, latest, installed and prerelease per entry.\n" +
-			"A failed query is one failed result: exit 1.",
+			"A failed query is one failed result: exit 1."},
 		Example: `  barista gradle available
   barista gradle available --all`,
 		Args: cobra.NoArgs,

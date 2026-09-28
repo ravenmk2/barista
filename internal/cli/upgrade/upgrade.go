@@ -11,6 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/download"
 	"barista/internal/output"
 	"barista/internal/upgrade"
@@ -24,9 +25,10 @@ func NewCmd(exit *int, version string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "upgrade",
 		Short: "Upgrade barista itself to the latest release",
-		Long: "Check the latest GitHub release manifest and replace the running binary in place.\n" +
+		Long:  "Check the latest GitHub release and replace the running binary in place. Requires network access; a dev build is always treated as upgradeable.",
+		Annotations: map[string]string{doc.DetailKey: "Check the latest GitHub release manifest and replace the running binary in place.\n" +
 			"The download is sha256-verified against the manifest. A dev build is treated as an\n" +
-			"unknown version and is always upgradeable.",
+			"unknown version and is always upgradeable."},
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := cobra.NoArgs(cmd, args); err != nil {
 				return err

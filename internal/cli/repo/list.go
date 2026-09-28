@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/output"
 	"barista/internal/workspace"
 )
@@ -18,12 +19,13 @@ func listCmd() *cobra.Command {
 		Use:     "list",
 		Aliases: []string{"ls"},
 		Short:   "List repositories in the manifest",
-		Long: "Print a NAME / PATH / URL / LABELS / CHECKOUT table in manifest declaration order. The URL\n" +
+		Long:    "Print a NAME / PATH / URL / LABELS / CHECKOUT table in manifest declaration order. Read-only and offline; must run inside a workspace.",
+		Annotations: map[string]string{doc.DetailKey: "Print a NAME / PATH / URL / LABELS / CHECKOUT table in manifest declaration order. The URL\n" +
 			"column shows the resolved URL (a relative url expanded against the manifest baseUrl); CHECKOUT is\n" +
 			"\"cloned\" or \"not cloned\", judged by the existence of <path>/.git — no git subprocess is spawned.\n" +
 			"An empty manifest prints \"no repos registered\". Read-only, offline, never prompts.\n" +
 			"With --json each result carries detail keys url, resolvedUrl and cloned, plus labels, deps,\n" +
-			"defaultBranch and properties when the entry declares them.",
+			"defaultBranch and properties when the entry declares them."},
 		Example: `  barista repo list
   barista repo list --json`,
 		Args: cobra.NoArgs,

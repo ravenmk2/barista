@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/deps"
 	"barista/internal/output"
 	"barista/internal/workspace"
@@ -17,11 +18,12 @@ func showCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "show",
 		Short: "Show the dependency adjacency list",
-		Long: "Print one line per selected repo, in manifest declaration order: \"name → prereq1, prereq2\"\n" +
+		Long:  "Print each selected repo's dependencies as \"name → prereq1, prereq2\" in manifest declaration order. Dangling references and cycle members are marked, not treated as failures.",
+		Annotations: map[string]string{doc.DetailKey: "Print one line per selected repo, in manifest declaration order: \"name → prereq1, prereq2\"\n" +
 			"(\"-\" when the repo has no deps).\n" +
 			"Dangling references (deps naming repos absent from the manifest) are marked \"unknown: ...\" and\n" +
 			"cycle members \"cycle: ...\"; both are facts, not failures.\n" +
-			"With --json each result carries detail keys deps and dependedBy, plus dangling/cycle when present.",
+			"With --json each result carries detail keys deps and dependedBy, plus dangling/cycle when present."},
 		Example: `  barista deps show
   barista deps show --repo order-service`,
 		Args: cobra.NoArgs,

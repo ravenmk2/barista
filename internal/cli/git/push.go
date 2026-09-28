@@ -5,6 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/gitrun"
 	"barista/internal/output"
 	"barista/internal/workspace"
@@ -14,10 +15,11 @@ func pushCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "push",
 		Short: "Push workspace repositories",
-		Long: "Push every selected cloned repository; uncloned repositories are skipped (NOT_CLONED).\n" +
+		Long:  "Push every selected cloned repository to its upstream. Requires network; use --tags to push tags only.",
+		Annotations: map[string]string{doc.DetailKey: "Push every selected cloned repository; uncloned repositories are skipped (NOT_CLONED).\n" +
 			"Repositories that are not ahead of their upstream are skipped (NOTHING_TO_PUSH); a repository without an upstream is pushed with -u origin <branch>, setting the upstream automatically.\n" +
 			"--tags pushes tags only (git push --tags), leaving branches untouched.\n" +
-			"Pushing hits the network; --json adds detail.ahead, detail.setUpstream, or detail.tags.",
+			"Pushing hits the network; --json adds detail.ahead, detail.setUpstream, or detail.tags."},
 		Example: `  barista git push
   barista git push --tags`,
 		Args: cobra.NoArgs,

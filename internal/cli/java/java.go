@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/jdk"
 	"barista/internal/output"
 	"barista/internal/workspace"
@@ -26,10 +27,11 @@ func NewCmd(exit *int) *cobra.Command {
 		Use:                   "java [flags] -- <java args...>",
 		Short:                 "Run java with the workspace-aware JDK",
 		DisableFlagsInUseLine: true,
-		Long: "Run java in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
+		Long:                  "Run java in the current directory with the workspace-resolved JDK. Arguments after \"--\" are passed through verbatim.",
+		Annotations: map[string]string{doc.DetailKey: "Run java in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
 			"Resolution (high to low): --jdk > .java-version file > repo properties[\"jdk\"] > workspace jdk > ambient PATH.\n" +
 			"File detection can be disabled with the workspace property detect.files=false.\n" +
-			"When a registered JDK is resolved, JAVA_HOME is set for the child process only.",
+			"When a registered JDK is resolved, JAVA_HOME is set for the child process only."},
 		Example: `  barista java -- -version
 	  barista java --jdk 17 --dry-run -- -jar app.jar`,
 		Args: cobra.ArbitraryArgs,

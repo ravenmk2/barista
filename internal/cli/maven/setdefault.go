@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/maven"
 	"barista/internal/output"
 )
@@ -16,9 +17,10 @@ func setDefaultCmd() *cobra.Command {
 		Use:               "set-default <name>",
 		ValidArgsFunction: comp.Fn(comp.MavenNames),
 		Short:             "Set the default Maven installation",
-		Long: "Set the default Maven installation, used whenever no name or version is given (barista mvn, barista maven which with no argument). The name must be an exact registered name.\n" +
+		Long:              "Set the default Maven installation, used whenever no name or version is given. Takes an exact registered name; --scope workspace requires running inside a workspace.",
+		Annotations: map[string]string{doc.DetailKey: "Set the default Maven installation, used whenever no name or version is given (barista mvn, barista maven which with no argument). The name must be an exact registered name.\n" +
 			"--scope user (default) writes ~/.barista/maven.json; --scope workspace writes maven.default into <workspace>/.barista/properties.json, which overrides the user default for commands run inside that workspace — this requires running inside a workspace.\n" +
-			"Idempotent: setting the same value again succeeds. Unknown names fail with MAVEN_NOT_FOUND.",
+			"Idempotent: setting the same value again succeeds. Unknown names fail with MAVEN_NOT_FOUND."},
 		Example: `  barista maven set-default maven-3.9.11
   barista maven set-default maven-3.9.11 --scope workspace`,
 		Args: func(cmd *cobra.Command, args []string) error {

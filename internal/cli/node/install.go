@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/download"
 	"barista/internal/node"
 	"barista/internal/output"
@@ -21,7 +22,8 @@ func installCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "install <version>",
 		Short: "Download Node.js (sha256-verified) from nodejs.org into the managed install dir",
-		Long: "Download a Node.js distribution from nodejs.org and register it in the user-level registry\n" +
+		Long:  "Download a Node.js distribution from nodejs.org and register it in the user-level registry ~/.barista/node.json. Requires network; no workspace needed.",
+		Annotations: map[string]string{doc.DetailKey: "Download a Node.js distribution from nodejs.org and register it in the user-level registry\n" +
 			"~/.barista/node.json; requires network access, no workspace. Files land in the managed install dir\n" +
 			"(default ~/.barista/toolchains/node; change it with: barista node set-install-dir).\n" +
 			"The version may be exact (22.14.0) or a prefix (22, v24): prefixes resolve against the live\n" +
@@ -38,7 +40,7 @@ func installCmd() *cobra.Command {
 			"auto-suffixed name (node-<version>-1); an explicit --name that collides fails with NODE_EXISTS.\n" +
 			"Text output prints the download and progress on stderr and \"installed ...\" on stdout; --json\n" +
 			"detail keys: version, downloadUrl, requestedVersion (substituted specs), mirror (when set).\n" +
-			"Next steps: barista node list, barista node use <name|version> (workspace default).",
+			"Next steps: barista node list, barista node use <name|version> (workspace default)."},
 		Example: `  barista node install 22.14.0
   barista node install 22
   barista node install v24

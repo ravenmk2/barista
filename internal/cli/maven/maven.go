@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/jdk"
 	"barista/internal/maven"
 	"barista/internal/output"
@@ -22,12 +23,13 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "maven",
 		Short: "Manage registered Maven installations",
-		Long: "Manage the user-level Maven registry at ~/.barista/maven.json (installations, default, jdk, installDir). No workspace is required; inside a workspace, .barista/properties.json can override the default (maven.default) and the JDK (jdk).\n" +
+		Long:  "Manage the user-level Maven registry: install, register, resolve and configure Maven installations. No workspace required; workspace properties can override the default and JDK inside a workspace.",
+		Annotations: map[string]string{doc.DetailKey: "Manage the user-level Maven registry at ~/.barista/maven.json (installations, default, jdk, installDir). No workspace is required; inside a workspace, .barista/properties.json can override the default (maven.default) and the JDK (jdk).\n" +
 			"Read-only resolution (which / path / home): exact name, then exact version, then the numeric prefix is progressively widened (3.9.11 > 3.9.* > 3.*) picking the highest version. remove / uninstall / set-default take an exact registered name instead.\n" +
 			"install downloads sha512-verified releases from the Apache archive into the managed install dir (default ~/.barista/toolchains/maven, changed with set-install-dir); discover and add register installations already on disk.\n" +
 			"barista mvn runs Maven with the resolved installation, JDK, settings.xml and local repository.\n" +
 			"Non-TTY runs never prompt; install and uninstall name the flag that pre-answers their question: --yes.\n" +
-			"Text results go to stdout, diagnostics to stderr; --json switches stdout to the {\"schemaVersion\":1,\"command\":...,\"results\":[...]} envelope. Exit codes: 0 success, 1 an operation failed, 2 usage/config error.",
+			"Text results go to stdout, diagnostics to stderr; --json switches stdout to the {\"schemaVersion\":1,\"command\":...,\"results\":[...]} envelope. Exit codes: 0 success, 1 an operation failed, 2 usage/config error."},
 	}
 	cmd.AddCommand(
 		listCmd(),

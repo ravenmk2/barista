@@ -7,7 +7,7 @@ barista 的全局架构契约，改动代码前必读。本文件只写跨域关
 ```txt
 cmd/barista/          入口（fang.Execute）
 internal/
-  cli/              cobra 命令层：解析参数、组装 []Task，不碰业务逻辑；root（--json/--parallel）+ comp/ 补全 + 各命令组子包（init/ git/ repo/ deps/ jdk/ maven/ mvn/ java/ gradle/ node/ npm/ doctor/ upgrade/ uv/）+ schema 命令
+  cli/              cobra 命令层：解析参数、组装 []Task，不碰业务逻辑；root（--json/--parallel）+ comp/ 补全 + doc/ 帮助全文注解 + help 命令 + 各命令组子包（init/ git/ repo/ deps/ jdk/ maven/ mvn/ java/ gradle/ node/ npm/ doctor/ upgrade/ uv/）+ schema 命令
   workspace/        工作区发现与 .barista/ 各文件读写（repos.json / config.json / properties.json）
   gitrun/           git 域：exec 封装、单仓库操作、默认分支解析
   deps/             依赖图域：建图、环检测、构建层级（纯函数）
@@ -43,6 +43,7 @@ build.sh            交叉编译六平台（--install 装到 ~/.local/bin）
 - **非 TTY 下永不阻塞等待输入**。本该询问的场景以 `CONFIRMATION_REQUIRED`（exit 2，带 hint + affected）报错；每个交互点必须有对应 flag 或 `--yes` 通路
 - 文本输出高亮语义集中在 `internal/output/color.go`（Palette 样式函数 + 启用判定）：色板以 24-bit hex 定义，按 colorprofile 自动降级（truecolor→256→16，且 16 色下六个语义色落点互不相同），色深由 config `colorProfile` 控制；色板分 dark/light 两套，色系取自 charmtone（与 fang `--help` 的 DefaultColorScheme 同源），背景明暗检测逻辑与 fang 一致（真实终端查询 OSC 11，否则按 light），保证命令输出与 `--help` 同色；新命令复用同一套样式函数，不得在命令实现里手写 ANSI 码
 - `barista schema` 输出内嵌 JSON Schema（自描述能力）；schema 单一数据源在 `schemas/` 目录（包即数据目录，`schemas/schemas.go` 与 JSON 同目录 go:embed），`schema validate` 也以它为校验真相（santhosh-tekuri/jsonschema 编译内嵌 schema）；新增配置文件域时同步在 `schemas/` 添加 JSON 文件并 embed
+- 帮助双层制：`--help` 渲染命令的 `Long`（1–2 句人类摘要，单段落），`barista help <cmd>` 打印 `Annotations["barista/detail"]` 的完整契约全文（agent 首选入口，纯文本、忽略 `--json`、未知 topic exit 2）；新命令必须两者都写，`internal/cli/help_test.go` 强制校验
 
 ## 配置分层
 

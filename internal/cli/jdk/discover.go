@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/jdk"
 	"barista/internal/output"
 	"barista/internal/runner"
@@ -23,12 +24,13 @@ func discoverCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "discover",
 		Short: "Discover installed JDKs (JAVA_HOME envs, sdkman, system locations, PATH) and register them",
-		Long: "Find JDKs already on this machine (JAVA_HOME-style environment variables, sdkman, well-known system install locations, PATH entries) and register each one that probes successfully. Local only: no workspace and no network.\n" +
+		Long:  "Find JDKs already on this machine (JAVA_HOME-style environment variables, sdkman, well-known system install locations, PATH entries) and register each one that probes successfully. Local only: no workspace and no network.",
+		Annotations: map[string]string{doc.DetailKey: "Find JDKs already on this machine (JAVA_HOME-style environment variables, sdkman, well-known system install locations, PATH entries) and register each one that probes successfully. Local only: no workspace and no network.\n" +
 			"Entries are named <distro><major>, appending -1, -2... when the name is taken.\n" +
 			"Idempotent: a candidate whose path is already registered is skipped with detail reason \"alreadyRegistered\" (no error), so re-running adds nothing new.\n" +
 			"Candidates that fail to probe are skipped too, with the probe error kept in the result for diagnosis.\n" +
 			"Text output prints one line per candidate plus a registered/skipped/failed summary; --json adds detail keys major, version, distro, source, and for skips reason or the probe error.\n" +
-			"Never prompts.",
+			"Never prompts."},
 		Example: `  barista jdk discover
   barista jdk discover --json`,
 		Args: cobra.NoArgs,

@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/node"
 	"barista/internal/output"
 )
@@ -16,13 +17,14 @@ func setDefaultCmd() *cobra.Command {
 		Use:               "set-default <name>",
 		ValidArgsFunction: comp.Fn(comp.NodeNames),
 		Short:             "Set the user-level default Node.js installation (workspace override: barista node use)",
-		Long: "Set the user-level default Node.js in ~/.barista/node.json; it applies when no --node flag, no\n" +
+		Long:              "Set the user-level default Node.js in ~/.barista/node.json, applied when no --node flag, version file or workspace override matched. No workspace or network needed.",
+		Annotations: map[string]string{doc.DetailKey: "Set the user-level default Node.js in ~/.barista/node.json; it applies when no --node flag, no\n" +
 			".node-version/.nvmrc file and no workspace override matched (see the resolution chain in\n" +
 			"\"barista node --help\"). No workspace or network is needed, and nothing is prompted.\n" +
 			"Takes an exact registered name, validated as [a-z0-9][a-z0-9._-]*; an unregistered name fails\n" +
 			"with NODE_NOT_FOUND (exit 1).\n" +
 			"To override the default for a single workspace instead, use: barista node use <name|version>\n" +
-			"(writes .barista/properties.json \"node\").",
+			"(writes .barista/properties.json \"node\")."},
 		Example: `  barista node set-default node-22.14.0
   barista node list   # shows default:user on that entry`,
 		Args: func(cmd *cobra.Command, args []string) error {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/jdk"
 	"barista/internal/output"
 )
@@ -18,10 +19,11 @@ func listCmd() *cobra.Command {
 		Use:     "list",
 		Aliases: []string{"ls"},
 		Short:   "List registered JDKs",
-		Long: "Print all registered JDKs (alias: ls). Reads the registry only: no workspace and no network.\n" +
+		Long:    "Print all registered JDKs (alias: ls). Reads the registry only: no workspace and no network.",
+		Annotations: map[string]string{doc.DetailKey: "Print all registered JDKs (alias: ls). Reads the registry only: no workspace and no network.\n" +
 			"Text output is a NAME/MAJOR/VERSION/PATH/TAGS table; tags mark per-major defaults (default:<major>) and barista-installed entries (managed). An empty registry prints \"no JDKs registered\" and exits 0.\n" +
 			"--json emits one result per JDK with detail keys major, version, managed and defaultFor (the majors this JDK is the default for).\n" +
-			"Related: barista jdk available lists what can be installed; barista jdk which 17 resolves a single JDK.",
+			"Related: barista jdk available lists what can be installed; barista jdk which 17 resolves a single JDK."},
 		Example: `  barista jdk list
   barista jdk list --json`,
 		Args: cobra.NoArgs,

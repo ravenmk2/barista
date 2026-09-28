@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/gradle"
 	"barista/internal/output"
 	"barista/internal/workspace"
@@ -19,13 +20,14 @@ func configCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "config",
 		Short: "Show the effective gradle configuration (default, jdk, installDir) with its source",
-		Long: "Print the merged effective configuration, every value annotated with its source.\n" +
+		Long:  "Print the merged effective gradle configuration (default, jdk, installDir), every value annotated with its source. Workspace discovery is opportunistic: outside a workspace only user-level rows appear.",
+		Annotations: map[string]string{doc.DetailKey: "Print the merged effective configuration, every value annotated with its source.\n" +
 			"Workspace discovery is opportunistic: outside a workspace only user-level rows appear;\n" +
 			"inside one, the matching repo, init scripts (.barista/gradle/init.gradle[.kts]) and the\n" +
 			"gradle.user.home injection are listed as well. Values that fail to resolve are reported\n" +
 			"inline with their error code instead of failing the command.\n" +
 			"Text output is a SETTING/VALUE/SOURCE table; --json nests the same data under detail keys\n" +
-			"default, jdk, installDir and (inside a workspace) repo, init and gradleUserHome.",
+			"default, jdk, installDir and (inside a workspace) repo, init and gradleUserHome."},
 		Example: `  barista gradle config
   barista gradle config --json`,
 		Args: cobra.NoArgs,

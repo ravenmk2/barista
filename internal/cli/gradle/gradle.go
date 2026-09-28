@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/gradle"
 	"barista/internal/jdk"
 	"barista/internal/output"
@@ -24,14 +25,15 @@ func NewCmd(exit *int) *cobra.Command {
 		Use:                   "gradle [flags] -- <gradle args...>",
 		Short:                 "Run Gradle with the workspace-aware environment, or manage Gradle installations",
 		DisableFlagsInUseLine: true,
-		Long: "Run Gradle in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
+		Long:                  "Run Gradle in the current directory with the workspace-resolved JDK, Gradle installation and init scripts; arguments after \"--\" are passed through verbatim. Subcommand names win over passthrough arguments.",
+		Annotations: map[string]string{doc.DetailKey: "Run Gradle in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
 			"Resolution (high to low): JDK: --jdk > .java-version file > repo properties[\"jdk\"] > workspace jdk > user gradle.json jdk > ambient.\n" +
 			"Gradle installation: gradle/wrapper/gradle-wrapper.properties version > workspace gradle.default > user gradle.json default.\n" +
 			"File detection can be disabled with the workspace property detect.files=false.\n" +
 			"init scripts: .barista/gradle/init.gradle and .barista/gradle/init.gradle.kts are injected as -I when present (skipped when you pass -I yourself).\n" +
 			"gradle.user.home: workspace property injected as --gradle-user-home (skipped when you pass it yourself).\n" +
 			"Gradle is always started via its launcher script (bin/gradle, or cmd /c bin/gradle.bat on Windows).\n" +
-			"Subcommand names win over passthrough arguments; the management subcommands are listed below.",
+			"Subcommand names win over passthrough arguments; the management subcommands are listed below."},
 		Example: `  barista gradle -- build test
 	  barista gradle --jdk 17 --dry-run -- -q assemble
 	  barista gradle install 8.10.2`,

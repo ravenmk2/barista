@@ -8,6 +8,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/output"
 	"barista/internal/workspace"
 )
@@ -17,7 +18,8 @@ func useCmd() *cobra.Command {
 		Use:               "use <name|version>",
 		ValidArgsFunction: comp.Fn(comp.NodeSpecs),
 		Short:             `Set the Node.js for the current workspace (writes .barista/properties.json "node")`,
-		Long: "Pin the Node.js version for the current workspace by writing the \"node\" property to\n" +
+		Long:              "Pin the Node.js version for the current workspace by writing the \"node\" property to <workspace>/.barista/properties.json. Must be run inside a barista workspace; no network needed.",
+		Annotations: map[string]string{doc.DetailKey: "Pin the Node.js version for the current workspace by writing the \"node\" property to\n" +
 			"<workspace>/.barista/properties.json; barista node/npm/npx then prefer it over the user-level\n" +
 			"default. Must be run inside a barista workspace — outside one it fails with WORKSPACE_NOT_FOUND\n" +
 			"(exit 2). No network is needed and nothing is prompted.\n" +
@@ -26,7 +28,7 @@ func useCmd() *cobra.Command {
 			"stored verbatim, so \"22\" keeps tracking the newest registered 22.x. Re-running with the same\n" +
 			"spec rewrites the same value.\n" +
 			"--json detail keys: spec, workspace, resolved (name, version, path).\n" +
-			"The user-level default is set with: barista node set-default <name>.",
+			"The user-level default is set with: barista node set-default <name>."},
 		Example: `  barista node use 22
   barista node use node-22.14.0 --json`,
 		Args: cobra.ExactArgs(1),

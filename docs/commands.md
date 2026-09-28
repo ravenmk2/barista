@@ -74,6 +74,14 @@ barista completion powershell >> $PROFILE
 - `jdk download --os` / `--arch`：linux/darwin/windows 与 amd64/arm64 静态枚举；`--output`：目录
 - `schema show` / `validate` 第一段：schema 名；`init [path]` 与 `repo add --path`：目录；`repo remove` 第一段：清单中的仓库名
 
+### 帮助系统（双层）
+
+- `barista <cmd> --help`：面向人类的简版——`Short` + 1–2 句摘要 + Examples + Flags（fang 渲染）。
+- `barista help <cmd path>`：完整契约全文（行为细节、幂等性、错误码、退出码、输出形态、JSON detail keys），纯文本 stdout；**面向 AI Agent 的首选入口**，也适合想深究的人类。裸 `barista help` 输出全局契约（workspace/toolchain/输出/退出码总述）与 topic 索引。
+- 未知 topic：stderr 报 `unknown help topic` 并列出该层可用子 topic，exit 2。
+- `help` 是文档输出，忽略全局 `--json`；组命令（如 `barista help jdk`）额外列出子命令。
+- 实现约定：全文存于命令的 `Annotations["barista/detail"]`（`internal/cli/doc` 包），与命令定义同文件；`internal/cli/help_test.go` 强制每个命令都有 detail 且 `Long` 保持单段落。
+
 ## init — 工作区引导
 
 在目标目录（缺省当前目录）创建 `.barista/repos.json` skeleton，可选导入已存在的 git 检出。

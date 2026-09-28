@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/gitrun"
 	"barista/internal/output"
 	"barista/internal/workspace"
@@ -23,10 +24,11 @@ func NewCmd(exit *int) *cobra.Command {
 		Use:               "init [path]",
 		ValidArgsFunction: comp.Dirs,
 		Short:             "Bootstrap a barista workspace",
-		Long: "Create .barista/repos.json in the target directory (default: current directory).\n" +
+		Long:              "Bootstrap a barista workspace by creating .barista/repos.json in the target directory (default: current directory). An existing repos.json is never overwritten; use --scan to import existing git checkouts.",
+		Annotations: map[string]string{doc.DetailKey: "Create .barista/repos.json in the target directory (default: current directory).\n" +
 			"An existing repos.json is never overwritten. With --scan, git checkouts up to two levels\n" +
 			"below the target (e.g. repos/<name>) are imported with their origin URLs; entries whose\n" +
-			"name is already registered are skipped.",
+			"name is already registered are skipped."},
 		Example: `  barista init --repo-base-url git@github.com:org/
   barista init D:\work\ws --scan`,
 		Args: cobra.MaximumNArgs(1),

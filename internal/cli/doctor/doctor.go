@@ -11,6 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/gradle"
 	"barista/internal/jdk"
 	"barista/internal/maven"
@@ -27,7 +28,8 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "doctor",
 		Short: "Health-check the barista environment",
-		Long: "Diagnose, never fix: every check reports ok, skipped (with a reason) or failed (with an error code\n" +
+		Long:  "Run read-only health checks on the barista environment and report each as ok, skipped or failed. Offline and non-interactive; use --deep to also re-probe registered JDKs/Node.js and verify repo origins against the manifest.",
+		Annotations: map[string]string{doc.DetailKey: "Diagnose, never fix: every check reports ok, skipped (with a reason) or failed (with an error code\n" +
 			"and a fix hint). Read-only, offline, never prompts.\n" +
 			"User-level checks always run: git on PATH, uv availability, JAVA_HOME, the user config and the\n" +
 			"jdk/maven/gradle/node registries (parseability, defaults, installDir, installation presence).\n" +
@@ -38,7 +40,7 @@ func NewCmd(exit *int) *cobra.Command {
 			"each repo origin against the manifest URL. Probe and repo tasks honor --parallel.\n" +
 			"Text output is grouped by scope (user, workspace) and ends with a \"N checks: X ok, Y skipped,\n" +
 			"Z failed\" summary; --json emits the standard envelope with detail keys scope and check per result.\n" +
-			"Exit 0 when nothing failed, 1 when at least one check failed, 2 on usage errors.",
+			"Exit 0 when nothing failed, 1 when at least one check failed, 2 on usage errors."},
 		Example: `  barista doctor
   barista doctor --deep
   barista doctor --deep --parallel 4`,

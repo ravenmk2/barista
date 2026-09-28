@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/jdk"
 	"barista/internal/output"
 )
@@ -18,11 +19,12 @@ func availableCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "available",
 		Short: "List JDK releases available for download from supported distros",
-		Long: "List installable releases for every supported distro (corretto, graalvm, microsoft, temurin, zulu), sorted by major.\n" +
+		Long:  "List installable releases for every supported distro (corretto, graalvm, microsoft, temurin, zulu), sorted by major. Data sources differ: temurin queries the Adoptium API live (network required), microsoft and corretto use static permalink lists, zulu and graalvm answer offline from embedded data.",
+		Annotations: map[string]string{doc.DetailKey: "List installable releases for every supported distro (corretto, graalvm, microsoft, temurin, zulu), sorted by major.\n" +
 			"Data sources differ: temurin queries the Adoptium API live (network required), microsoft and corretto use static permalink lists, zulu and graalvm answer offline from embedded data.\n" +
 			"Entries already in the registry are tagged \"installed\"; releases without an archive for the current platform are tagged \"unsupported-platform\".\n" +
 			"Text output is a NAME/MAJOR/VERSION/TAGS table; --json adds detail keys major, version, lts, latest, installed, platformSupported.\n" +
-			"Never prompts. Next step: barista jdk install temurin17.",
+			"Never prompts. Next step: barista jdk install temurin17."},
 		Example: `  barista jdk available
   barista jdk available --json`,
 		Args: cobra.NoArgs,

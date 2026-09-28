@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/jdk"
 	"barista/internal/maven"
 	"barista/internal/output"
@@ -27,14 +28,15 @@ func NewCmd(exit *int) *cobra.Command {
 		Use:                   "mvn [flags] -- <mvn args...>",
 		Short:                 "Run Maven with the workspace-aware JDK, settings.xml and local repo",
 		DisableFlagsInUseLine: true,
-		Long: "Run Maven in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
+		Long:                  "Run Maven in the current directory with the workspace-resolved JDK, settings.xml and local repository. Arguments after \"--\" are passed through verbatim.",
+		Annotations: map[string]string{doc.DetailKey: "Run Maven in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
 			"Resolution (high to low): JDK: --jdk > .java-version file > repo properties[\"jdk\"] > workspace jdk > user maven.json jdk > ambient.\n" +
 			"Maven installation: .mvn/wrapper/maven-wrapper.properties version > workspace maven.default > user maven.json default.\n" +
 			"File detection can be disabled with the workspace property detect.files=false.\n" +
 			"settings.xml: .barista/maven/settings.xml is injected as -s when present (skipped when you pass -s yourself); a sibling settings-security.xml is injected as -Dsettings.security.\n" +
 			"maven.repo.local: workspace property injected as -Dmaven.repo.local (skipped when you pass it yourself).\n" +
 			"launch: script (default) runs the bundled mvn/mvn.cmd wrapper; java boots the classworlds jar with java directly,\n" +
-			"bypassing the wrapper (its quoting pitfalls) but also its extras (mavenrc hooks). Persistent: maven.launch property.",
+			"bypassing the wrapper (its quoting pitfalls) but also its extras (mavenrc hooks). Persistent: maven.launch property."},
 		Example: `  barista mvn -- clean install -DskipTests
   barista mvn --jdk 17 --dry-run -- -q validate
   barista mvn --launch java -- clean install`,

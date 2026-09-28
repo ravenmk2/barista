@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/download"
 	"barista/internal/node"
 	"barista/internal/output"
@@ -24,11 +25,12 @@ func NewCmd(exit *int) *cobra.Command {
 		Use:                   "node [flags] -- <node args...>",
 		Short:                 "Run Node.js with the workspace-aware environment, or manage Node.js installations",
 		DisableFlagsInUseLine: true,
-		Long: "Run node in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
+		Long:                  "Run node in the current directory with the workspace-aware environment; arguments after \"--\" are passed through verbatim. Resolution (high to low): --node > .node-version/.nvmrc file > repo properties > workspace property > user default > ambient PATH.",
+		Annotations: map[string]string{doc.DetailKey: "Run node in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
 			"Resolution (high to low): --node > .node-version/.nvmrc file > repo properties[\"node\"] > workspace node > user node.json default > ambient PATH.\n" +
 			"File detection can be disabled with the workspace property detect.files=false.\n" +
 			"When a registered installation is resolved, node runs directly (no cmd wrapper on Windows) and the child process gets NODE_HOME plus the installation bin dir prepended to PATH.\n" +
-			"Subcommand names win over passthrough arguments; the management subcommands are listed below.",
+			"Subcommand names win over passthrough arguments; the management subcommands are listed below."},
 		Example: `  barista node -- --version
 	  barista node --node 22 --dry-run -- server.js
 	  barista node install 22.14.0`,

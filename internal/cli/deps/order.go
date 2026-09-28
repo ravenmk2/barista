@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/deps"
 	"barista/internal/output"
 	"barista/internal/workspace"
@@ -18,10 +19,11 @@ func orderCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "order",
 		Short: "Show the build order (topological levels; equal level = parallelizable)",
-		Long: "Print \"LEVEL NAME\" lines sorted by level (declaration order within a level). A repo's 1-based\n" +
+		Long:  "Print repos in build order as topological levels; repos sharing a level can be built in parallel. Cycle members collapse into one shared level.",
+		Annotations: map[string]string{doc.DetailKey: "Print \"LEVEL NAME\" lines sorted by level (declaration order within a level). A repo's 1-based\n" +
 			"level is one above its deepest dependency chain, so repos sharing a level can be built in parallel.\n" +
 			"Cycle members collapse into one shared level and are marked \"cycle: ...\".\n" +
-			"With --json each result carries the level in detail.buildLevel (plus cycle when present).",
+			"With --json each result carries the level in detail.buildLevel (plus cycle when present)."},
 		Example: `  barista deps order
   barista deps order --label java`,
 		Args: cobra.NoArgs,

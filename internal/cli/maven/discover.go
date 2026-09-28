@@ -6,6 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/jdk"
 	"barista/internal/maven"
 	"barista/internal/output"
@@ -15,10 +16,11 @@ func discoverCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "discover",
 		Short: "Discover installed Mavens (MAVEN_HOME/M2_HOME envs, sdkman, brew, scoop, system locations, PATH) and register them",
-		Long: "Scan the machine for Maven installations and register the ones not yet known. Candidate sources: MAVEN_HOME / M2_HOME, sdkman, brew, scoop, platform system locations, and mvn found on PATH.\n" +
+		Long:  "Scan the machine for Maven installations and register the ones not yet known. Filesystem-only probing — no subprocess, no Java required, no network.",
+		Annotations: map[string]string{doc.DetailKey: "Scan the machine for Maven installations and register the ones not yet known. Candidate sources: MAVEN_HOME / M2_HOME, sdkman, brew, scoop, platform system locations, and mvn found on PATH.\n" +
 			"Candidates are probed from the filesystem only — no subprocess, no Java required, no network, no prompts.\n" +
 			"Already-registered paths are skipped; new ones get the auto name maven-<version> (-1, -2, ... on collision). Nothing on disk is modified.\n" +
-			"Text output prints one line per candidate plus a summary (N registered, skipped, failed); re-running is a no-op once everything is registered.",
+			"Text output prints one line per candidate plus a summary (N registered, skipped, failed); re-running is a no-op once everything is registered."},
 		Example: `  barista maven discover
   barista maven discover --json`,
 		Args: cobra.NoArgs,

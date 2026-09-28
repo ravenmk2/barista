@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/gitrun"
 	"barista/internal/output"
 	"barista/internal/workspace"
@@ -19,10 +20,11 @@ func addCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add <url>",
 		Short: "Register a repository in repos.json and clone it",
-		Long: "Register a repository in .barista/repos.json and clone it into the workspace.\n" +
+		Long:  "Register a repository in .barista/repos.json and clone it into the workspace. Clones over the network unless --no-clone is given.",
+		Annotations: map[string]string{doc.DetailKey: "Register a repository in .barista/repos.json and clone it into the workspace.\n" +
 			"The name is derived from the URL basename unless --name is given; the checkout path\n" +
 			"defaults to repos/<name>. URLs prefixed by the manifest's baseUrl are stored relative.\n" +
-			"Idempotent: re-adding the same repo skips registration and only retries the clone.",
+			"Idempotent: re-adding the same repo skips registration and only retries the clone."},
 		Example: `  barista repo add git@github.com:org/order-service.git
   barista repo add order-service --label java --no-clone`,
 		Args: cobra.ExactArgs(1),

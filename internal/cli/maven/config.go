@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/maven"
 	"barista/internal/output"
 	"barista/internal/workspace"
@@ -18,11 +19,12 @@ func configCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "config",
 		Short: "Show the effective maven configuration (default, jdk, installDir) with its source",
-		Long: "Show the effective Maven configuration and where each value comes from. Read-only: no writes, no network, no prompts; works with or without a workspace.\n" +
+		Long:  "Show the effective Maven configuration (default, jdk, installDir) and where each value comes from. Read-only; works with or without a workspace.",
+		Annotations: map[string]string{doc.DetailKey: "Show the effective Maven configuration and where each value comes from. Read-only: no writes, no network, no prompts; works with or without a workspace.\n" +
 			"Reports the default installation, the JDK used to run Maven and the managed install dir, each with a source (workspace > user maven.json > builtin/ambient).\n" +
 			"Inside a workspace it also reports the repo matching cwd (from repos.json), a workspace .barista/maven/settings.xml, and the maven.repo.local workspace property.\n" +
 			"Specs are resolved for display: the default against the maven registry and the JDK against the jdk registry; an unresolvable value is shown as an inline error, not a failure (exit stays 0).\n" +
-			"Text output is a SETTING/VALUE/SOURCE table; --json carries the same keys (default, jdk, installDir, repo, settings, repoLocal) with resolved/error sub-objects.",
+			"Text output is a SETTING/VALUE/SOURCE table; --json carries the same keys (default, jdk, installDir, repo, settings, repoLocal) with resolved/error sub-objects."},
 		Example: `  barista maven config
   barista maven config --json`,
 		Args: cobra.NoArgs,

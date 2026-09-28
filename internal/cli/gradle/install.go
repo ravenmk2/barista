@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/download"
 	"barista/internal/gradle"
 	"barista/internal/output"
@@ -22,7 +23,8 @@ func installCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "install <version>",
 		Short: "Download Gradle (bin distribution, sha256-verified) from services.gradle.org into the managed install dir",
-		Long: "Download the bin zip of the resolved version from services.gradle.org (network required),\n" +
+		Long:  "Download and install a Gradle version from services.gradle.org into the managed install dir (network required). A spec that is not an exact release is widened to the best match; non-TTY, --json and --yes never prompt.",
+		Annotations: map[string]string{doc.DetailKey: "Download the bin zip of the resolved version from services.gradle.org (network required),\n" +
 			"sha256-verify it, extract it into the managed install dir (default ~/.barista/toolchains/gradle,\n" +
 			"change with set-install-dir) and register it as managed gradle-<version> (--name overrides).\n" +
 			"A spec that is not an exact release is widened: 8 -> newest 8.x final, 8.10.1 -> 8.10.2. A TTY\n" +
@@ -31,7 +33,7 @@ func installCmd() *cobra.Command {
 			"download onto a mirror (presets cn|tuna|huawei|tencent or an https:// base, else config\n" +
 			"download.mirror); the official URL stays as fallback and metadata/checksum always come from\n" +
 			"services.gradle.org. --json detail keys: version, managed, downloadUrl, plus mirror and\n" +
-			"requestedVersion when applicable.",
+			"requestedVersion when applicable."},
 		Example: `  barista gradle install 8.10.2
   barista gradle install 8
   barista gradle install 8 --yes

@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/gradle"
 	"barista/internal/output"
 )
@@ -19,12 +20,13 @@ func uninstallCmd() *cobra.Command {
 		Use:               "uninstall <name>",
 		ValidArgsFunction: comp.Fn(comp.GradleNames),
 		Short:             "Delete a barista-installed Gradle from disk and unregister it",
-		Long: "Delete a barista-managed Gradle copy (<install-dir>/<name>) from disk and unregister it.\n" +
+		Long:              "Delete a barista-managed Gradle copy from disk and unregister it; only managed entries qualify. Deletion always asks first on a TTY; non-TTY runs require --yes.",
+		Annotations: map[string]string{doc.DetailKey: "Delete a barista-managed Gradle copy (<install-dir>/<name>) from disk and unregister it.\n" +
 			"Only managed entries qualify; anything else fails with GRADLE_NOT_MANAGED (use remove\n" +
 			"to just unregister). If the entry was the default, the default is cleared.\n" +
 			"Deletion always asks first: a TTY must answer y to \"delete <dir>? [y/N]\"; in non-TTY\n" +
 			"runs the command fails with CONFIRMATION_REQUIRED (exit 2) unless --yes is given.\n" +
-			"If the files are already gone, the entry is still unregistered (\"files already gone\").",
+			"If the files are already gone, the entry is still unregistered (\"files already gone\")."},
 		Example: `  barista gradle uninstall gradle-8.10.2 --yes
   barista gradle uninstall gradle-9.0.1`,
 		Args: cobra.ExactArgs(1),

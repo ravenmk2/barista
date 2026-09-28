@@ -6,6 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/gradle"
 	"barista/internal/jdk"
 	"barista/internal/output"
@@ -15,14 +16,15 @@ func discoverCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "discover",
 		Short: "Discover installed Gradles (GRADLE_HOME env, sdkman, brew, scoop, system locations, PATH) and register them",
-		Long: "Scan well-known locations and register every Gradle that is not already registered\n" +
+		Long:  "Scan well-known locations (GRADLE_HOME, sdkman, brew, scoop, system install dirs, PATH) and register every Gradle that is not already registered. Probing is pure filesystem work: no subprocess, no network and no java required, so rerunning is safe.",
+		Annotations: map[string]string{doc.DetailKey: "Scan well-known locations and register every Gradle that is not already registered\n" +
 			"(matched by path). Candidates come from the GRADLE_HOME environment variable, sdkman, brew,\n" +
 			"scoop, system install locations (/opt/gradle*, /usr/local/gradle*, C:\\Gradle*,\n" +
 			"C:\\Program Files\\Gradle*) and a gradle binary found on PATH.\n" +
 			"Probing is pure filesystem work: no subprocess, no network and no java required, so the\n" +
 			"scan runs serially. Rerunning is safe, already-registered homes are skipped.\n" +
 			"Text output prints one line per candidate plus a summary count; --json adds detail keys\n" +
-			"version and source on registered entries.",
+			"version and source on registered entries."},
 		Example: `  barista gradle discover
   barista gradle list`,
 		Args: cobra.NoArgs,

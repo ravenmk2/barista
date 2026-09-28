@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/gradle"
 	"barista/internal/output"
 )
@@ -16,12 +17,13 @@ func setDefaultCmd() *cobra.Command {
 		Use:               "set-default <name>",
 		ValidArgsFunction: comp.Fn(comp.GradleNames),
 		Short:             "Set the default Gradle installation",
-		Long: "Set the default Gradle installation; the executor consults it when the wrapper declares\n" +
+		Long:              "Set the default Gradle installation, consulted by the executor when the wrapper declares no version. --scope workspace writes the gradle.default property and must run inside a workspace.",
+		Annotations: map[string]string{doc.DetailKey: "Set the default Gradle installation; the executor consults it when the wrapper declares\n" +
 			"no version (chain: wrapper > workspace gradle.default > gradle.json default).\n" +
 			"The name must be a registered installation, matched by exact name.\n" +
 			"--scope user (the default) writes ~/.barista/gradle.json; --scope workspace writes the\n" +
 			"gradle.default property into <workspace>/.barista/properties.json and must run inside\n" +
-			"a workspace. Setting the same default again is a no-op.",
+			"a workspace. Setting the same default again is a no-op."},
 		Example: `  barista gradle set-default gradle-8.10.2
   barista gradle set-default gradle-9.0.1 --scope workspace`,
 		Args: func(cmd *cobra.Command, args []string) error {

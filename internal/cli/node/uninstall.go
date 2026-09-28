@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/comp"
+	"barista/internal/cli/doc"
 	"barista/internal/node"
 	"barista/internal/output"
 )
@@ -19,7 +20,8 @@ func uninstallCmd() *cobra.Command {
 		Use:               "uninstall <name>",
 		ValidArgsFunction: comp.Fn(comp.NodeNames),
 		Short:             "Delete a barista-installed Node.js from disk and unregister it",
-		Long: "Delete a barista-managed Node.js installation from disk (the whole <install-dir>/<name> directory)\n" +
+		Long:              "Delete a barista-managed Node.js installation from disk (the whole <install-dir>/<name> directory) and unregister it by exact registry name. No network access; scripts must pass --yes on non-TTY.",
+		Annotations: map[string]string{doc.DetailKey: "Delete a barista-managed Node.js installation from disk (the whole <install-dir>/<name> directory)\n" +
 			"and unregister it; takes an exact registry name, no network access.\n" +
 			"Refuses unmanaged registrations (NODE_NOT_MANAGED, exit 1 — unregister them with:\n" +
 			"barista node remove to keep the files) and entries whose path escapes the managed install dir.\n" +
@@ -28,7 +30,7 @@ func uninstallCmd() *cobra.Command {
 			"CONFIRMATION_REQUIRED (exit 2), so scripts must pass --yes.\n" +
 			"Idempotent: if the files were already deleted, the command still unregisters and succeeds,\n" +
 			"reporting \"files already gone\". If the entry was the default, it is cleared (--json detail keys:\n" +
-			"deleted, clearedDefault).",
+			"deleted, clearedDefault)."},
 		Example: `  barista node uninstall node-22.14.0 --yes
   barista node uninstall node-22.14.0   # TTY asks: delete ...? [y/N]`,
 		Args: cobra.ExactArgs(1),

@@ -3,6 +3,8 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
+
 	depscli "barista/internal/cli/deps"
 	doctorcli "barista/internal/cli/doctor"
 	gitcli "barista/internal/cli/git"
@@ -25,7 +27,10 @@ func NewRootCmd(version string) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "barista",
 		Short: "Multi-repo workspace and dev environment manager (" + version + ")",
-		Long: "barista manages a multi-repo workspace and the Java/Node.js toolchains used to build it.\n" +
+		Long: "barista manages a multi-repo workspace (.barista/) and the Java/Node.js toolchains used to\n" +
+			"build it. Run \"barista help\" for the full contract, \"barista help <command>\" for a command's\n" +
+			"reference.",
+		Annotations: map[string]string{doc.DetailKey: "barista manages a multi-repo workspace and the Java/Node.js toolchains used to build it.\n" +
 			"\n" +
 			"Workspace: a directory containing .barista/ (repos.json manifest, properties.json,\n" +
 			"config.json). Workspace commands work from any directory inside it. User-level\n" +
@@ -49,9 +54,13 @@ func NewRootCmd(version string) *cobra.Command {
 			"2 usage or configuration error. Non-TTY runs never prompt; pass the documented flags\n" +
 			"(e.g. --yes) instead. All operations are idempotent.\n" +
 			"\n" +
+			"Help system: \"barista <command> --help\" prints a short human summary; \"barista help\n" +
+			"<command>\" prints the full reference (behavior contract, error codes, output shape).\n" +
+			"Agents should use the latter. Config schemas: barista schema list / show / validate.\n" +
+			"\n" +
 			"Quick start: barista init -> barista repo add <url> (or git clone) ->\n" +
 			"barista jdk install temurin17 -> barista mvn -- clean install. Run barista doctor\n" +
-			"to health-check the setup. Every subcommand has its own --help with details.",
+			"to health-check the setup."},
 	}
 	root.PersistentFlags().Bool("json", false, "output results as JSON")
 	root.PersistentFlags().Int("parallel", 10, "max concurrent repo operations")
@@ -71,5 +80,6 @@ func NewRootCmd(version string) *cobra.Command {
 	root.AddCommand(upgradecli.NewCmd(&ExitCode, version))
 	root.AddCommand(uvcli.NewCmd(&ExitCode))
 	root.AddCommand(schemaCmd())
+	root.AddCommand(helpCmd())
 	return root
 }

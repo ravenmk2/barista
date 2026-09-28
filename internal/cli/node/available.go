@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"barista/internal/cli/doc"
 	"barista/internal/node"
 	"barista/internal/output"
 )
@@ -16,13 +17,14 @@ func availableCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "available",
 		Short: "List Node.js versions available for download from nodejs.org",
-		Long: "List Node.js versions published on nodejs.org; requires network access, and the listing always\n" +
+		Long:  "List Node.js versions published on nodejs.org. Requires network access.",
+		Annotations: map[string]string{doc.DetailKey: "List Node.js versions published on nodejs.org; requires network access, and the listing always\n" +
 			"comes from the official dist server, even when a download mirror is configured.\n" +
 			"By default shows the newest release of each of the six newest major lines; pass --all to list\n" +
 			"every version, newest first.\n" +
 			"Text output marks the overall latest release, LTS codenames (lts:Jod) and versions already\n" +
 			"installed locally. --json detail keys: version, latest, lts, installed.\n" +
-			"Install a listed version with: barista node install <version>.",
+			"Install a listed version with: barista node install <version>."},
 		Example: `  barista node available
   barista node available --all`,
 		Args: cobra.NoArgs,
