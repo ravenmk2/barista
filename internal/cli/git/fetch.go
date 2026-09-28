@@ -14,7 +14,13 @@ func fetchCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "fetch",
 		Short: "Fetch workspace repositories",
-		Args:  cobra.NoArgs,
+		Long: "Run git fetch in every selected cloned repository; uncloned repositories are skipped (NOT_CLONED).\n" +
+			"--prune removes remote-tracking refs that no longer exist on the remote; when the flag is not given, the workspace property git.fetch.prune decides.\n" +
+			"Fetching hits the network but never changes local branches or the worktree.\n" +
+			"--json adds detail.prune (whether pruning was applied).",
+		Example: `  barista git fetch
+  barista git fetch --prune`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			execute(cmd, "fetch", func(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo) output.Result {
 				prune, _ := cmd.Flags().GetBool("prune")

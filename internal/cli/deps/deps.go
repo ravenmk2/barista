@@ -22,6 +22,14 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "deps",
 		Short: "Show inter-repo dependencies declared in the manifest",
+		Long: "deps is a read-only view over the deps arrays declared in .barista/repos.json: each repo lists\n" +
+			"the manifest names that must build before it. deps are plain data — declare or edit them in repos.json.\n" +
+			"The graph is always built over the FULL manifest; --repo/--label only filter what is printed.\n" +
+			"Works whether or not the repos are cloned: no network, no git subprocesses, never prompts.\n" +
+			"Dangling references and cycles are reported as facts and still exit 0; only usage or config errors\n" +
+			"exit 2. Must run inside a workspace.",
+		Example: `  barista deps show
+  barista deps order --label java`,
 	}
 	cmd.PersistentFlags().StringSlice("label", nil, "select repos by label (repeatable, union)")
 	cmd.PersistentFlags().StringSlice("repo", nil, "select repos by name (repeatable, union)")

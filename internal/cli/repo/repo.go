@@ -20,6 +20,14 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "repo",
 		Short: "Manage the workspace repository manifest",
+		Long: "repo manages .barista/repos.json, the manifest of repositories barista operates on; it is the\n" +
+			"only command group that writes the manifest (init --scan imports reuse the same registration path).\n" +
+			"All subcommands must run inside a workspace. add registers and clones over the network unless\n" +
+			"--no-clone is given; list is read-only; remove unregisters and keeps the checkout on disk unless\n" +
+			"--delete is given (it then asks for confirmation; non-TTY runs must pass --yes).",
+		Example: `  barista repo add git@github.com:org/order-service.git
+  barista repo list
+  barista repo remove order-service`,
 	}
 	cmd.AddCommand(addCmd(), listCmd(), removeCmd())
 	return cmd

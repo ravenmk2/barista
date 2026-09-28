@@ -15,7 +15,17 @@ func addCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add <path>",
 		Short: "Register an installed Node.js (runs node --version to read the version)",
-		Args:  cobra.ExactArgs(1),
+		Long: "Register an existing Node.js installation (for example one you unpacked yourself) in the\n" +
+			"user-level registry ~/.barista/node.json; no workspace or network access is needed.\n" +
+			"The version is probed by running \"node --version\" in a subprocess, so the path must be a real\n" +
+			"installation root (node.exe on Windows, bin/node elsewhere).\n" +
+			"Registers as node-<version> by default; --name overrides it (a name must not look like a version).\n" +
+			"Re-adding the same name fails with NODE_EXISTS; registering the same path under a second name is\n" +
+			"allowed and reported as samePathAs in the JSON detail. --default also sets the user-level default.\n" +
+			"To download and register a distribution instead, use: barista node install <version>.",
+		Example: `  barista node add ~/tools/node-v22.14.0-linux-x64
+  barista node add ~/tools/node-v22.14.0-linux-x64 --name my-node --default`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

@@ -24,6 +24,16 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "git",
 		Short: "Run git operations across workspace repositories",
+		Long: "Run a git operation across the repositories registered in .barista/repos.json of the current barista workspace.\n" +
+			"The workspace is located by walking up from the working directory to the nearest .barista directory; outside a workspace the command exits 2.\n" +
+			"Every subcommand applies the same per-repo loop: select repos, run the operation concurrently, and report one result (ok, skipped, or failed) per repo.\n" +
+			"Repo selection: all repos by default; narrow with --repo <name> or --label <label> (both repeatable, union).\n" +
+			"Concurrency: --parallel caps concurrent repo operations (default 10, overridable via the workspace/user parallel setting).\n" +
+			"Output: a terminal shows a live progress panel followed by per-repo lines and a summary; piped output is plain text; --json writes a {\"schemaVersion\":1,...} envelope to stdout.\n" +
+			"Exit codes: 0 when no repo fails, 1 when at least one repo operation fails, 2 for usage or workspace/config errors.\n" +
+			"Skipped repos (e.g. not cloned yet) never fail the run: run \"barista git clone\" to materialize missing checkouts, then \"barista git status\" for an offline overview.",
+		Example: `  barista git status
+  barista git pull --repo api --label backend`,
 	}
 	cmd.PersistentFlags().StringSlice("label", nil, "select repos by label (repeatable, union)")
 	cmd.PersistentFlags().StringSlice("repo", nil, "select repos by name (repeatable, union)")

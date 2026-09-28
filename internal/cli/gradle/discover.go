@@ -15,7 +15,17 @@ func discoverCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "discover",
 		Short: "Discover installed Gradles (GRADLE_HOME env, sdkman, brew, scoop, system locations, PATH) and register them",
-		Args:  cobra.NoArgs,
+		Long: "Scan well-known locations and register every Gradle that is not already registered\n" +
+			"(matched by path). Candidates come from the GRADLE_HOME environment variable, sdkman, brew,\n" +
+			"scoop, system install locations (/opt/gradle*, /usr/local/gradle*, C:\\Gradle*,\n" +
+			"C:\\Program Files\\Gradle*) and a gradle binary found on PATH.\n" +
+			"Probing is pure filesystem work: no subprocess, no network and no java required, so the\n" +
+			"scan runs serially. Rerunning is safe, already-registered homes are skipped.\n" +
+			"Text output prints one line per candidate plus a summary count; --json adds detail keys\n" +
+			"version and source on registered entries.",
+		Example: `  barista gradle discover
+  barista gradle list`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

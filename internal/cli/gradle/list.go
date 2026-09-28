@@ -18,7 +18,15 @@ func listCmd() *cobra.Command {
 		Use:     "list",
 		Aliases: []string{"ls"},
 		Short:   "List registered Gradle installations",
-		Args:    cobra.NoArgs,
+		Long: "Print the registry as a NAME/VERSION/PATH/TAGS table.\n" +
+			"Tags mark the effective default (default:user or default:workspace, the workspace\n" +
+			"gradle.default property wins over gradle.json) and barista-managed entries.\n" +
+			"Reads the user registry and, opportunistically, the workspace; no network access.\n" +
+			"--json detail keys: version, managed, and default/defaultSource on the default entry.\n" +
+			"See also: barista gradle available lists downloadable versions.",
+		Example: `  barista gradle list
+  barista gradle list --json`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

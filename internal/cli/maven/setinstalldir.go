@@ -15,6 +15,11 @@ func setInstallDirCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "set-install-dir <path>",
 		Short: "Set the managed Maven install root (maven.json installDir); --reset restores the builtin default",
+		Long: "Set the root directory under which barista installs managed Mavens; stored as installDir in ~/.barista/maven.json. The path must be absolute (~ is expanded).\n" +
+			"Only future installs (and uninstall lookups) are affected; already-registered entries keep their paths.\n" +
+			"--reset clears installDir and restores the builtin default ~/.barista/toolchains/maven.",
+		Example: `  barista maven set-install-dir ~/toolchains/maven
+  barista maven set-install-dir --reset`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			reset, _ := cmd.Flags().GetBool("reset")
 			if reset && len(args) > 0 {

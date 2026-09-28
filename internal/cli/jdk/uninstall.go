@@ -20,7 +20,13 @@ func uninstallCmd() *cobra.Command {
 		Use:               "uninstall <name>",
 		ValidArgsFunction: comp.Fn(comp.JdkNames),
 		Short:             "Delete a barista-installed JDK from disk and unregister it",
-		Args:              cobra.ExactArgs(1),
+		Long: "Delete a barista-managed JDK: removes <installDir>/<name> from disk and unregisters it, clearing any per-major defaults that point at it. Unmanaged entries are never touched (use \"jdk remove\" for those).\n" +
+			"Destructive: on a terminal it asks \"delete <dir>? [y/N]\"; non-TTY runs never prompt and must pass --yes, otherwise the command fails with CONFIRMATION_REQUIRED (exit 2). Any answer other than y/yes aborts with a skipped result.\n" +
+			"Safe to repeat: if the directory is already gone the entry is still unregistered and the output notes \"files already gone\".\n" +
+			"Text output prints \"uninstalled <name> (deleted <dir>)\"; --json adds detail keys deleted and clearedDefaults.",
+		Example: `  barista jdk uninstall temurin17 --yes
+  barista jdk uninstall graalvm21`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

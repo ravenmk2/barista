@@ -33,6 +33,12 @@ func setDefaultCmd() *cobra.Command {
 			return nil, cobra.ShellCompDirectiveNoFileComp
 		},
 		Short: "Set the default JDK for a major version",
+		Long: "Record <name> as the default JDK for <major>, so numeric resolution (barista jdk which 17, jdk env 17, jdk use 17, gradle --jdk 17...) picks it before any other JDK of that major.\n" +
+			"<name> must be registered and its major must equal <major>, otherwise the command fails with JDK_NOT_FOUND or JDK_MAJOR_MISMATCH (exit 1).\n" +
+			"Idempotent: setting the same pair again succeeds. Never prompts.\n" +
+			"Defaults are cleared automatically when their entry is removed or uninstalled.",
+		Example: `  barista jdk set-default 17 temurin17
+  barista jdk set-default 21 graalvm21`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := cobra.ExactArgs(2)(cmd, args); err != nil {
 				return err

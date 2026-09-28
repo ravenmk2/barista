@@ -18,7 +18,15 @@ func useCmd() *cobra.Command {
 		Use:               "use <major|name>",
 		ValidArgsFunction: comp.Fn(comp.JdkSpecs),
 		Short:             `Set the JDK for the current workspace (writes .barista/properties.json "jdk", plus .java-version at the checkout root when inside one)`,
-		Args:              cobra.ExactArgs(1),
+		Long: "Pin the JDK for the current workspace. Requires a barista workspace (a .barista directory at or above the cwd; exit 2 otherwise) and a registered JDK matching <major|name>.\n" +
+			"Writes the spec as given to <workspace>/.barista/properties.json (\"jdk\" key), which tools running in this workspace resolve before user-level config.\n" +
+			"When the cwd is inside a git checkout (a .git directory between cwd and the workspace root), also writes <checkout>/.java-version with the resolved exact version; a different previous value is overwritten and reported.\n" +
+			"A failure writing .java-version reports a failed result but does not roll back properties.json. Never prompts.\n" +
+			"Text output prints \"workspace jdk set to <spec> (<name> <version>) [<workspace>]\"; --json adds detail keys spec, workspace, resolved and, when written, javaVersionFile and previous.",
+		Example: `  barista jdk use 17
+  barista jdk use temurin21
+  barista jdk use 21 --json`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

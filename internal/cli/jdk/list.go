@@ -18,7 +18,13 @@ func listCmd() *cobra.Command {
 		Use:     "list",
 		Aliases: []string{"ls"},
 		Short:   "List registered JDKs",
-		Args:    cobra.NoArgs,
+		Long: "Print all registered JDKs (alias: ls). Reads the registry only: no workspace and no network.\n" +
+			"Text output is a NAME/MAJOR/VERSION/PATH/TAGS table; tags mark per-major defaults (default:<major>) and barista-installed entries (managed). An empty registry prints \"no JDKs registered\" and exits 0.\n" +
+			"--json emits one result per JDK with detail keys major, version, managed and defaultFor (the majors this JDK is the default for).\n" +
+			"Related: barista jdk available lists what can be installed; barista jdk which 17 resolves a single JDK.",
+		Example: `  barista jdk list
+  barista jdk list --json`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

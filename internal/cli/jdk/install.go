@@ -22,6 +22,11 @@ func installCmd() *cobra.Command {
 		Short: "Download and install a JDK into the managed install dir",
 		Example: `  barista jdk install temurin17
   barista jdk install temurin8`,
+		Long: "Download, extract and register a JDK under the managed install dir (default ~/.barista/toolchains/jdk; change it with \"jdk set-install-dir\"). Requires network; no workspace needed.\n" +
+			"The archive is downloaded with resume and retry, verified against a sha256 when available, extracted to <installDir>/<distro><major>, then probed: a probe failure or a reported major different from the requested one deletes the half-installed directory.\n" +
+			"The result is registered with managed:true, so it resolves by major (e.g. barista jdk which 17) and can be deleted from disk with \"jdk uninstall\".\n" +
+			"Idempotency: if <distro><major> is already registered the command fails with JDK_EXISTS (reinstall via: barista jdk uninstall <name>); an existing unregistered directory at the target also fails and can be registered with \"jdk add\".\n" +
+			"Never prompts. Text output renders progress on stderr and prints \"installed <name> (<distro> <version>) at <path>\" on stdout; --json adds detail keys major, version, distro, managed:true, downloadUrl and, when a mirror was used, mirror.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := cobra.ExactArgs(1)(cmd, args); err != nil {
 				return err

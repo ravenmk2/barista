@@ -19,7 +19,20 @@ func envCmd() *cobra.Command {
 		Use:               "env <name|version>",
 		ValidArgsFunction: comp.Fn(comp.NodeSpecs),
 		Short:             "Print NODE_HOME/PATH export statements for shell eval or CI",
-		Args:              cobra.ExactArgs(1),
+		Long: "Print shell commands that export NODE_HOME and prepend the installation's bin directory to PATH,\n" +
+			"for eval \"$(barista node env ...)\"-style setup or CI pipelines; read-only and never prompts.\n" +
+			"The argument resolves like \"barista node which\": exact registry name, exact version, or a\n" +
+			"progressively widened numeric prefix (22.14 -> newest 22.14.x, 22 -> newest 22.x); no workspace\n" +
+			"is required. An unknown spec exits 1.\n" +
+			"--shell selects sh, cmd or powershell syntax (aliases: bash/zsh, pwsh/ps); without it the shell is\n" +
+			"auto-detected, falling back to the platform default (powershell on Windows, sh elsewhere). The PATH\n" +
+			"entry is the installation root on Windows and <home>/bin on Unix.\n" +
+			"Text output is the export statements themselves; --json wraps them in the envelope with detail\n" +
+			"keys nodeHome, bin, shell, source, version. An unsupported --shell value is a usage error (exit 2).",
+		Example: `  eval "$(barista node env 22)"
+  barista node env node-22.14.0 --shell powershell
+  barista node env 22 --json`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			shell := resolveShell(cmd)

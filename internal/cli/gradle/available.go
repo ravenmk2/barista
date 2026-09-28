@@ -17,7 +17,16 @@ func availableCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "available",
 		Short: "List Gradle versions available for download from services.gradle.org",
-		Args:  cobra.NoArgs,
+		Long: "Query services.gradle.org for downloadable versions (network required).\n" +
+			"The default view is the newest final of each minor line within the two newest major lines;\n" +
+			"--all lists every version, including rc/milestone prereleases.\n" +
+			"The installed tag compares versions against the registry, regardless of registry names.\n" +
+			"Text output is a VERSION/TAGS table (tags: latest, installed, rc/milestone);\n" +
+			"--json adds detail keys version, latest, installed and prerelease per entry.\n" +
+			"A failed query is one failed result: exit 1.",
+		Example: `  barista gradle available
+  barista gradle available --all`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

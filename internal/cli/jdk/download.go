@@ -26,6 +26,12 @@ func downloadCmd() *cobra.Command {
 		Short: "Download a JDK archive without installing it",
 		Example: `  barista jdk download temurin17
   barista jdk download temurin21 --os linux --arch amd64 --output ~/Downloads`,
+		Long: "Download the JDK archive for <distro><major> (e.g. temurin17) without extracting, registering or probing it. Requires network; reads no registry and needs no workspace.\n" +
+			"Cross-platform: --os and --arch select the target (default: current platform); --output is a destination directory or a full file path (default: current directory).\n" +
+			"Downloads resume: bytes go to <dest>.part and are renamed on success, so a re-run after an interruption continues where it left off. An existing destination fails with JDK_EXISTS.\n" +
+			"The archive is verified against a sha256 when the mirror or the distro provides one; a mismatch fails with JDK_CHECKSUM_MISMATCH and deletes the partial file.\n" +
+			"A temurin mirror (--mirror or config download.mirror / jdk.download.mirror) is tried first and falls back to the official source once on failure.\n" +
+			"Never prompts. Text output renders progress on stderr and prints \"downloaded <name> (<os>/<arch>) at <path>\" on stdout; --json adds detail keys distro, major, os, arch, url, path, sizeBytes and, when applicable, mirror and sha256.",
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := cobra.ExactArgs(1)(cmd, args); err != nil {
 				return err

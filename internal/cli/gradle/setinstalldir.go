@@ -15,6 +15,13 @@ func setInstallDirCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "set-install-dir <path>",
 		Short: "Set the managed Gradle install root (gradle.json installDir); --reset restores the builtin default",
+		Long: "Choose where future gradle installs are extracted and where uninstall looks for them\n" +
+			"(<dir>/<name>); already-installed copies are not moved. The path must be absolute\n" +
+			"(~ is expanded) and is stored as installDir in ~/.barista/gradle.json.\n" +
+			"--reset clears the setting and restores the builtin default\n" +
+			"(~/.barista/toolchains/gradle). Re-setting the same dir is a no-op.",
+		Example: `  barista gradle set-install-dir ~/toolchains/gradle
+  barista gradle set-install-dir --reset`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			reset, _ := cmd.Flags().GetBool("reset")
 			if reset && len(args) > 0 {

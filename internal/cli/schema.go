@@ -22,7 +22,16 @@ func schemaCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "schema",
 		Short: "Inspect embedded JSON Schemas for barista config files",
-		Args:  cobra.NoArgs,
+		Long: "schema exposes the JSON Schemas embedded in the binary for every barista config file: repos\n" +
+			"(workspace manifest), properties (workspace preferences), config (user and workspace settings),\n" +
+			"jdk/maven/gradle/node (user-level registries) and release (barista's own upgrade manifest).\n" +
+			"Bare \"barista schema\" prints the same list as \"barista schema list\". list and show work anywhere;\n" +
+			"validate checks a given file or each schema's default location, so workspace-level schemas need a\n" +
+			"workspace when no file argument is given.",
+		Example: `  barista schema list
+  barista schema show repos
+  barista schema validate config`,
+		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			printSchemaList(os.Stdout)
 			return nil
@@ -43,7 +52,9 @@ func schemaListCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "List available schemas",
-		Args:  cobra.NoArgs,
+		Long: "Print each schema name and the config file it describes; the same output as bare \"barista schema\".\n" +
+			"The names are the <name> arguments of show and validate.",
+		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
 			printSchemaList(os.Stdout)
 			return nil
@@ -56,7 +67,12 @@ func schemaShowCmd() *cobra.Command {
 		Use:               "show <name>",
 		ValidArgsFunction: comp.Fn(comp.SchemaNames),
 		Short:             "Print a schema as JSON",
-		Args:              cobra.ExactArgs(1),
+		Long: "Print the raw JSON Schema document for <name> to stdout — pipe it into a file or feed it to an\n" +
+			"editor integration. Names: barista schema list.\n" +
+			"An unknown name prints the available schemas to stderr and exits 2.",
+		Example: `  barista schema show repos > repos.schema.json
+  barista schema show config`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			e, err := schemas.Get(args[0])
 			if err != nil {
@@ -92,7 +108,19 @@ func schemaValidateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "validate <name> [file]",
 		Short: "Validate a config file against an embedded schema",
-		Args:  cobra.RangeArgs(1, 2),
+		Long: "Validate a file (or a schema's default location) and print the verdict as JSON on stdout:\n" +
+			"{\"schema\",\"file\",\"valid\",\"errors\":[{\"path\",\"message\"}]}. Output is JSON regardless of --json.\n" +
+			"Exit 0 when valid, 1 when schema violations are found, 2 on usage or read errors (unknown schema,\n" +
+			"bad --scope, unreadable file, or a missing workspace for workspace-level defaults).\n" +
+			"Without a file, the defaults are the user registries for jdk/maven/gradle/node and\n" +
+			"<workspace>/.barista/<name>.json for every other schema.\n" +
+			"Schema \"config\" without a file validates BOTH levels — user (~/.barista/config.json) and workspace\n" +
+			"(.barista/config.json); a missing file at a level counts as valid. --scope user|workspace restricts\n" +
+			"config to one level and cannot be combined with a file argument.",
+		Example: `  barista schema validate repos
+  barista schema validate config --scope workspace
+  barista schema validate jdk ~/.barista/jdk.json`,
+		Args: cobra.RangeArgs(1, 2),
 		ValidArgsFunction: func(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
 			if len(args) == 0 {
 				return comp.SchemaNames(), cobra.ShellCompDirectiveNoFileComp

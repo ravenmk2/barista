@@ -18,7 +18,14 @@ func envCmd() *cobra.Command {
 		Use:               "env <major|name>",
 		ValidArgsFunction: comp.Fn(comp.JdkSpecs),
 		Short:             "Print JAVA_HOME/PATH export statements for shell eval or CI",
-		Args:              cobra.ExactArgs(1),
+		Long: "Resolve <major|name> against the registry and print shell statements that export JAVA_HOME and prepend its bin directory to PATH, ready for eval or CI setup. No workspace needed, but a matching JDK must be registered.\n" +
+			"--shell selects the syntax: sh (aliases bash, zsh), cmd, or powershell (aliases pwsh, ps). By default the current shell is auto-detected, falling back to the platform default (sh, or powershell on Windows).\n" +
+			"Default text output is only the export statements, nothing else, so shells can consume it directly; --json instead emits the standard envelope with detail keys major, version, managed, source, javaHome, bin and shell.\n" +
+			"Exit 1 when nothing matches the spec (the error hints at: barista jdk list). Never prompts.",
+		Example: `  eval "$(barista jdk env 17)"
+  barista jdk env temurin21 --shell powershell
+  barista jdk env 21 --shell cmd`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			shell := resolveShell(cmd)

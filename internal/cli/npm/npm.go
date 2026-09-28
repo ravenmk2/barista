@@ -23,7 +23,10 @@ func toolCmd(exit *int, tool, exampleArgs string) *cobra.Command {
 		Long: "Run " + tool + " in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
 			"Node.js resolution (high to low): --node > .node-version/.nvmrc file > repo properties[\"node\"] > workspace node > user node.json default > ambient PATH.\n" +
 			"File detection can be disabled with the workspace property detect.files=false.\n" +
-			"When a registered installation is resolved, the child process gets NODE_HOME plus the installation bin dir prepended to PATH; on Windows the .cmd shim runs via cmd /c.",
+			"When a registered installation is resolved, the child process gets NODE_HOME plus the installation bin dir prepended to PATH; on Windows the .cmd shim runs via cmd /c.\n" +
+			"No workspace is required: outside a workspace the chain falls back to version files and the user default.\n" +
+			"The child inherits stdio; a non-zero child exit maps to exit 1 and a start failure to NODE_EXEC_FAILED (exit 2).\n" +
+			"--dry-run prints the resolved plan instead of executing; --json affects only --dry-run and pre-exec errors.",
 		Example: "  barista " + tool + " -- " + exampleArgs + "\n" +
 			"  barista " + tool + " --node 22 --dry-run -- " + exampleArgs,
 		Args: cobra.ArbitraryArgs,

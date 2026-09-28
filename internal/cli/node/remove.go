@@ -15,7 +15,15 @@ func removeCmd() *cobra.Command {
 		Use:               "remove <name>",
 		ValidArgsFunction: comp.Fn(comp.NodeNames),
 		Short:             "Unregister a Node.js installation (keeps files on disk)",
-		Args:              cobra.ExactArgs(1),
+		Long: "Unregister a Node.js installation from ~/.barista/node.json by exact registry name; the files\n" +
+			"on disk are kept, and nothing is downloaded or prompted. Version specs are not resolved here —\n" +
+			"pass a registered name (see: barista node list).\n" +
+			"If the removed entry was the user-level default, the default is cleared (json detail\n" +
+			"clearedDefault). Removing an unknown name fails with NODE_NOT_FOUND (exit 1).\n" +
+			"To also delete a barista-installed copy from disk, use: barista node uninstall <name>.",
+		Example: `  barista node remove node-22.14.0
+  barista node remove node-22.14.0 --json`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

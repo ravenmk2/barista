@@ -15,7 +15,15 @@ func setJdkCmd() *cobra.Command {
 		Use:               "set-jdk <major|name>",
 		ValidArgsFunction: comp.Fn(comp.JdkSpecs),
 		Short:             "Set the JDK used to run Gradle (resolved against the jdk registry)",
-		Args:              cobra.ExactArgs(1),
+		Long: "Pin the JDK used to run Gradle: the spec is resolved against the jdk registry and stored\n" +
+			"in ~/.barista/gradle.json (jdk field). Accepts a registered JDK name or a major version\n" +
+			"(resolved via jdk defaults, else the highest registered of that major).\n" +
+			"The pin feeds only the jdk dimension of the gradle executor; --jdk, .java-version, repo\n" +
+			"properties and the workspace jdk property all override it. Re-running overwrites the pin.\n" +
+			"Requires a registered JDK, see: barista jdk list.",
+		Example: `  barista gradle set-jdk 17
+  barista gradle set-jdk temurin21`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

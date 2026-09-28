@@ -31,12 +31,13 @@ func NewCmd(exit *int) *cobra.Command {
 			"Resolution (high to low): JDK: --jdk > .java-version file > repo properties[\"jdk\"] > workspace jdk > user maven.json jdk > ambient.\n" +
 			"Maven installation: .mvn/wrapper/maven-wrapper.properties version > workspace maven.default > user maven.json default.\n" +
 			"File detection can be disabled with the workspace property detect.files=false.\n" +
-			"settings.xml: .barista/maven/settings.xml is injected as -s when present (skipped when you pass -s yourself).\n" +
+			"settings.xml: .barista/maven/settings.xml is injected as -s when present (skipped when you pass -s yourself); a sibling settings-security.xml is injected as -Dsettings.security.\n" +
 			"maven.repo.local: workspace property injected as -Dmaven.repo.local (skipped when you pass it yourself).\n" +
 			"launch: script (default) runs the bundled mvn/mvn.cmd wrapper; java boots the classworlds jar with java directly,\n" +
 			"bypassing the wrapper (its quoting pitfalls) but also its extras (mavenrc hooks). Persistent: maven.launch property.",
 		Example: `  barista mvn -- clean install -DskipTests
-  barista mvn --jdk 17 --dry-run -- -q validate`,
+  barista mvn --jdk 17 --dry-run -- -q validate
+  barista mvn --launch java -- clean install`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0

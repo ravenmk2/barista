@@ -18,7 +18,12 @@ func listCmd() *cobra.Command {
 		Use:     "list",
 		Aliases: []string{"ls"},
 		Short:   "List registered Maven installations",
-		Args:    cobra.NoArgs,
+		Long: "List the registered Maven installations as a NAME/VERSION/PATH/TAGS table. No workspace required; workspace properties are read only to annotate the effective default.\n" +
+			"Tags mark the effective default (default:user or default:workspace — a workspace override wins) and barista-managed installs (managed).\n" +
+			"JSON detail carries version, managed, and for the default entry default plus defaultSource.",
+		Example: `  barista maven list
+  barista maven list --json`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

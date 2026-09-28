@@ -15,6 +15,16 @@ func setInstallDirCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "set-install-dir <path>",
 		Short: "Set the managed Node.js install root (node.json installDir); --reset restores the builtin default",
+		Long: "Set the root directory that \"barista node install\" unpacks distributions into, stored as installDir\n" +
+			"in ~/.barista/node.json; no workspace or network is needed.\n" +
+			"The path must be absolute (~ is expanded); a relative path is a configuration error (exit 2).\n" +
+			"--reset clears the setting and restores the builtin default ~/.barista/toolchains/node; it takes\n" +
+			"no argument.\n" +
+			"Existing installations are not moved, and \"barista node uninstall\" locates managed files under\n" +
+			"the current install dir — change it before installing, not after.\n" +
+			"Text output confirms the new directory; --json detail keys: value, source (user or builtin).",
+		Example: `  barista node set-install-dir ~/toolchains/node
+  barista node set-install-dir --reset`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			reset, _ := cmd.Flags().GetBool("reset")
 			if reset && len(args) > 0 {

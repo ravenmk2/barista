@@ -20,6 +20,12 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "jdk",
 		Short: "Manage registered JDK installations",
+		Long: "Manage the user-level JDK registry at ~/.barista/jdk.json. No workspace is required; only \"use\" needs one.\n" +
+			"Each JDK has a unique name and a major version. Barista-installed JDKs are named <distro><major> (e.g. temurin17) and marked managed; \"jdk add\" and \"jdk discover\" register existing installations under names they choose.\n" +
+			"Resolution: a numeric argument (e.g. 17) picks the default registered for that major (set via \"jdk set-default\"), else the highest version of that major; any other argument is an exact name lookup.\n" +
+			"Installable distros: corretto, graalvm, microsoft, temurin, zulu (list releases: barista jdk available). Managed installs land in the managed install dir (default ~/.barista/toolchains/jdk; change it with \"jdk set-install-dir\").\n" +
+			"Temurin downloads can go through a download mirror (config download.mirror / jdk.download.mirror, or --mirror on install/download) with one automatic fallback to the official source; presets: cn, tuna, huawei, tencent; official disables mirroring.\n" +
+			"Exit codes: 0 success, 1 an operation failed, 2 usage or config error. Non-TTY runs never prompt (uninstall requires --yes).",
 	}
 	cmd.AddCommand(
 		listCmd(),

@@ -16,6 +16,13 @@ func addCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add <name> <path>",
 		Short: "Register an installed JDK (probes java/javac for version info)",
+		Long: "Register an existing JDK installation under <name> by probing java in <path> for its version and distro. Local only: no workspace and no network needed.\n" +
+			"The name must match [a-z0-9][a-z0-9._-]* and must not be a bare number (numbers mean major version in resolution).\n" +
+			"Fails with JDK_EXISTS when the name is already registered (exit 1); an unreadable path or a directory that is not a JDK fails as a probe error.\n" +
+			"--default also records the entry as the default for its major version (see: barista jdk set-default).\n" +
+			"Text output prints \"added <name> (<distro> <version>) at <path>\"; --json adds detail keys major, version, distro, managed:false, and when applicable defaultFor and samePathAs (another entry at the same path).",
+		Example: `  barista jdk add temurin17 ~/jdks/temurin-17
+  barista jdk add myjdk21 /opt/jdk-21 --default`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := cobra.ExactArgs(2)(cmd, args); err != nil {
 				return err

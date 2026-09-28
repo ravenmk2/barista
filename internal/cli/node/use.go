@@ -17,7 +17,19 @@ func useCmd() *cobra.Command {
 		Use:               "use <name|version>",
 		ValidArgsFunction: comp.Fn(comp.NodeSpecs),
 		Short:             `Set the Node.js for the current workspace (writes .barista/properties.json "node")`,
-		Args:              cobra.ExactArgs(1),
+		Long: "Pin the Node.js version for the current workspace by writing the \"node\" property to\n" +
+			"<workspace>/.barista/properties.json; barista node/npm/npx then prefer it over the user-level\n" +
+			"default. Must be run inside a barista workspace — outside one it fails with WORKSPACE_NOT_FOUND\n" +
+			"(exit 2). No network is needed and nothing is prompted.\n" +
+			"The spec is resolved against the registry like \"barista node which\" (exact name, exact version\n" +
+			"or widened prefix) and must match a registered installation (exit 1 otherwise). The spec is\n" +
+			"stored verbatim, so \"22\" keeps tracking the newest registered 22.x. Re-running with the same\n" +
+			"spec rewrites the same value.\n" +
+			"--json detail keys: spec, workspace, resolved (name, version, path).\n" +
+			"The user-level default is set with: barista node set-default <name>.",
+		Example: `  barista node use 22
+  barista node use node-22.14.0 --json`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

@@ -15,6 +15,13 @@ func setInstallDirCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "set-install-dir <path>",
 		Short: "Set the managed JDK install root (jdk.json installDir); --reset restores the builtin default",
+		Long: "Point the managed install root at <path>; it is stored as installDir in ~/.barista/jdk.json and future \"jdk install\" runs extract there.\n" +
+			"<path> must be absolute (~ is expanded); a relative path is a config error (exit 2).\n" +
+			"--reset clears the setting and restores the builtin default ~/.barista/toolchains/jdk; it takes no <path> argument.\n" +
+			"Only affects future installs; already-registered JDKs keep their recorded paths. Never prompts.\n" +
+			"Text output prints the new root; --json adds detail keys value and source (user or builtin).",
+		Example: `  barista jdk set-install-dir ~/toolchains/jdk
+  barista jdk set-install-dir --reset`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			reset, _ := cmd.Flags().GetBool("reset")
 			if reset && len(args) > 0 {

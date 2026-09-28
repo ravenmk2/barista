@@ -21,9 +21,28 @@ func installCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "install <version>",
 		Short: "Download Node.js (sha256-verified) from nodejs.org into the managed install dir",
+		Long: "Download a Node.js distribution from nodejs.org and register it in the user-level registry\n" +
+			"~/.barista/node.json; requires network access, no workspace. Files land in the managed install dir\n" +
+			"(default ~/.barista/toolchains/node; change it with: barista node set-install-dir).\n" +
+			"The version may be exact (22.14.0) or a prefix (22, v24): prefixes resolve against the live\n" +
+			"nodejs.org index to the highest matching release. When the request is widened to a best match, a\n" +
+			"TTY asks for confirmation (answering n aborts as skipped, exit 0); non-TTY, --json and --yes never\n" +
+			"prompt and install the best match directly. No matching release at all fails with NODE_NOT_FOUND.\n" +
+			"The archive is verified against the official SHASUMS256.txt before extraction, and the unpacked\n" +
+			"node is probed with \"node --version\"; a mismatch deletes the partial install.\n" +
+			"--mirror selects a download source (official, presets cn|tuna|huawei, or an https:// base URL;\n" +
+			"config keys download.mirror / node.download.mirror also apply): the asset comes from the mirror\n" +
+			"with automatic fallback to nodejs.org, while the version index and checksums always come from\n" +
+			"nodejs.org. --attempts tunes download retries.\n" +
+			"Idempotency: installing an already-registered version again creates a second copy under an\n" +
+			"auto-suffixed name (node-<version>-1); an explicit --name that collides fails with NODE_EXISTS.\n" +
+			"Text output prints the download and progress on stderr and \"installed ...\" on stdout; --json\n" +
+			"detail keys: version, downloadUrl, requestedVersion (substituted specs), mirror (when set).\n" +
+			"Next steps: barista node list, barista node use <name|version> (workspace default).",
 		Example: `  barista node install 22.14.0
-	  barista node install 22
-	  barista node install v24`,
+  barista node install 22
+  barista node install v24
+  barista node install 24 --yes --mirror tuna`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := cobra.ExactArgs(1)(cmd, args); err != nil {
 				return err

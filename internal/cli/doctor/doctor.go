@@ -27,7 +27,22 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "doctor",
 		Short: "Health-check the barista environment",
-		Args:  cobra.NoArgs,
+		Long: "Diagnose, never fix: every check reports ok, skipped (with a reason) or failed (with an error code\n" +
+			"and a fix hint). Read-only, offline, never prompts.\n" +
+			"User-level checks always run: git on PATH, uv availability, JAVA_HOME, the user config and the\n" +
+			"jdk/maven/gradle/node registries (parseability, defaults, installDir, installation presence).\n" +
+			"Inside a workspace, more checks run: .barista loads, checkouts exist, properties specs resolve,\n" +
+			"settings.xml / init.gradle presence, .java-version / .nvmrc / wrapper files parse, deps references\n" +
+			"resolve. Outside a workspace these are reported as skipped, not failed.\n" +
+			"--deep additionally spawns java and node to re-probe registered versions and runs git to verify\n" +
+			"each repo origin against the manifest URL. Probe and repo tasks honor --parallel.\n" +
+			"Text output is grouped by scope (user, workspace) and ends with a \"N checks: X ok, Y skipped,\n" +
+			"Z failed\" summary; --json emits the standard envelope with detail keys scope and check per result.\n" +
+			"Exit 0 when nothing failed, 1 when at least one check failed, 2 on usage errors.",
+		Example: `  barista doctor
+  barista doctor --deep
+  barista doctor --deep --parallel 4`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			*exitCode = 0
 			deep, _ := cmd.Flags().GetBool("deep")

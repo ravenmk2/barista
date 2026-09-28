@@ -15,7 +15,16 @@ func addCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add <path>",
 		Short: "Register an installed Gradle (reads the version from lib/gradle-core-*.jar)",
-		Args:  cobra.ExactArgs(1),
+		Long: "Register an existing Gradle installation in the user registry (~/.barista/gradle.json).\n" +
+			"No workspace is needed and nothing hits the network; the version is probed from\n" +
+			"lib/gradle-core-*.jar (falling back to lib/gradle-launcher-*.jar) without running Gradle.\n" +
+			"The name defaults to gradle-<version> (suffixed -1, -2, ... when taken); --name overrides\n" +
+			"it and must not look like a version. --default also makes it the default.\n" +
+			"Fails with GRADLE_EXISTS when the name is already taken; files on disk are never touched.\n" +
+			"Registering a home that is already registered under another name succeeds (detail samePathAs).",
+		Example: `  barista gradle add /opt/gradle-8.10.2
+  barista gradle add ~/gradle-9.0.1 --name g9 --default`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

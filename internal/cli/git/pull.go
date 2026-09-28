@@ -14,7 +14,13 @@ func pullCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pull",
 		Short: "Pull workspace repositories",
-		Args:  cobra.NoArgs,
+		Long: "Run git pull in every selected cloned repository; uncloned repositories are skipped (NOT_CLONED).\n" +
+			"--rebase pulls with --rebase instead of merging; when the flag is not given, the workspace property git.pull.rebase decides.\n" +
+			"Pulling hits the network; conflicts or other git failures fail only that repository (exit 1 overall).\n" +
+			"--json adds detail.rebase (whether rebasing was applied).",
+		Example: `  barista git pull
+  barista git pull --rebase`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			execute(cmd, "pull", func(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo) output.Result {
 				rebase, _ := cmd.Flags().GetBool("rebase")

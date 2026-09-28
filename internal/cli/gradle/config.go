@@ -19,7 +19,16 @@ func configCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "config",
 		Short: "Show the effective gradle configuration (default, jdk, installDir) with its source",
-		Args:  cobra.NoArgs,
+		Long: "Print the merged effective configuration, every value annotated with its source.\n" +
+			"Workspace discovery is opportunistic: outside a workspace only user-level rows appear;\n" +
+			"inside one, the matching repo, init scripts (.barista/gradle/init.gradle[.kts]) and the\n" +
+			"gradle.user.home injection are listed as well. Values that fail to resolve are reported\n" +
+			"inline with their error code instead of failing the command.\n" +
+			"Text output is a SETTING/VALUE/SOURCE table; --json nests the same data under detail keys\n" +
+			"default, jdk, installDir and (inside a workspace) repo, init and gradleUserHome.",
+		Example: `  barista gradle config
+  barista gradle config --json`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

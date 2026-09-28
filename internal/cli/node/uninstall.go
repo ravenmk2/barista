@@ -19,7 +19,19 @@ func uninstallCmd() *cobra.Command {
 		Use:               "uninstall <name>",
 		ValidArgsFunction: comp.Fn(comp.NodeNames),
 		Short:             "Delete a barista-installed Node.js from disk and unregister it",
-		Args:              cobra.ExactArgs(1),
+		Long: "Delete a barista-managed Node.js installation from disk (the whole <install-dir>/<name> directory)\n" +
+			"and unregister it; takes an exact registry name, no network access.\n" +
+			"Refuses unmanaged registrations (NODE_NOT_MANAGED, exit 1 — unregister them with:\n" +
+			"barista node remove to keep the files) and entries whose path escapes the managed install dir.\n" +
+			"Confirmation: on a TTY you are asked \"delete ...? [y/N]\" and any answer other than y/yes aborts\n" +
+			"as skipped (exit 0). Non-TTY runs never prompt: without --yes they fail with\n" +
+			"CONFIRMATION_REQUIRED (exit 2), so scripts must pass --yes.\n" +
+			"Idempotent: if the files were already deleted, the command still unregisters and succeeds,\n" +
+			"reporting \"files already gone\". If the entry was the default, it is cleared (--json detail keys:\n" +
+			"deleted, clearedDefault).",
+		Example: `  barista node uninstall node-22.14.0 --yes
+  barista node uninstall node-22.14.0   # TTY asks: delete ...? [y/N]`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

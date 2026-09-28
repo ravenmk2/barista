@@ -26,6 +26,13 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "uv",
 		Short: "Install uv (fast Python package manager) into ~/.local/bin",
+		Long: "Install uv, Astral's single-binary Python package/project manager, into ~/.local/bin.\n" +
+			"Unlike the jdk/maven/gradle domains, uv has no registry and no per-repo pinning: barista only\n" +
+			"bootstraps the uv binary and everything Python (interpreters, venvs, PEP 723 scripts) is delegated\n" +
+			"to uv itself — start with: uv python install 3.14.\n" +
+			"uv install is the only command here and the only one that accesses the network.",
+		Example: `  barista uv install
+  barista uv install --version 0.9.5`,
 	}
 	cmd.AddCommand(installCmd())
 	return cmd
@@ -35,6 +42,22 @@ func installCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "install",
 		Short: "Download the latest uv release (sha256-verified) and install uv/uvx (and uvw on windows) into ~/.local/bin",
+		Long: "Download the uv release archive and its .sha256 checksum from the selected source, verify the\n" +
+			"checksum, and install every executable in the archive (uv, uvx, plus uvw on Windows) into ~/.local/bin.\n" +
+			"Requires network access. --version defaults to the latest release: with the default astral source\n" +
+			"the version is resolved before downloading, so an already-current install is skipped without any\n" +
+			"download; the github source downloads via a fixed /latest/ URL instead. A custom --source https://\n" +
+			"base URL requires --version.\n" +
+			"Idempotent: when ~/.local/bin/uv already has the target version the result is skipped.\n" +
+			"If another uv is already on PATH, a TTY is asked whether to install anyway (default no); non-TTY\n" +
+			"runs never prompt and fail with exit 2 unless --yes is given.\n" +
+			"--attempts bounds retries on transient download failures; progress and diagnostics go to stderr,\n" +
+			"and on success a hint points at the uv next step. --json emits the standard envelope with detail\n" +
+			"keys version, downloadUrl, executables and source (plus reason when skipped). Download, checksum\n" +
+			"or install failures exit 1.",
+		Example: `  barista uv install
+  barista uv install --version 0.9.5 --source github
+  barista uv install --yes`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := cobra.NoArgs(cmd, args); err != nil {
 				return err

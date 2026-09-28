@@ -21,9 +21,15 @@ func installCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "install <version>",
 		Short: "Download Maven from the Apache archive (sha512-verified) into the managed install dir",
+		Long: "Download a Maven release from the Apache archive into the managed install dir (see set-install-dir) and register it as a managed installation under the auto name maven-<version> (--name to override). Requires network.\n" +
+			"Version specs are progressively widened: an exact match installs as-is, otherwise the longest matching numeric prefix wins, preferring stable releases over prereleases at the same depth and then the highest version (3.9 -> newest 3.9.x, 4.0.0-rc-2 -> 4.0.0 once the final exists).\n" +
+			"A widened match is announced before downloading: a TTY asks \"install best match <v>? [Y/n]\" — answering n aborts (result skipped, exit 0). Non-TTY, --json and --yes never ask; --yes pre-accepts the best match.\n" +
+			"The tarball comes from archive.apache.org or a mirror (--mirror overrides the config: official, presets cn|tuna|huawei|tencent, or a custom https:// base; a mirror failure falls back to the official URL, announced on stderr). The official .sha512 always verifies the bytes; a mismatch reports MAVEN_CHECKSUM_MISMATCH.\n" +
+			"Failure modes: MAVEN_NOT_FOUND (no archive match), MAVEN_EXISTS (<installDir>/<name> exists unregistered — register it with add), MAVEN_DOWNLOAD_FAILED, MAVEN_INSTALL_FAILED. Partial installs are removed.\n" +
+			"JSON detail carries version, managed, downloadUrl (mirror adds mirror; a widened spec adds requestedVersion).",
 		Example: `  barista maven install 3.9.11
-  barista maven install 3.9
-  barista maven install 4.0.0-rc-4`,
+  barista maven install 3.9 --yes
+  barista maven install 3.9 --mirror cn`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			if err := cobra.ExactArgs(1)(cmd, args); err != nil {
 				return err

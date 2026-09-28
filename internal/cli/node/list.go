@@ -18,7 +18,16 @@ func listCmd() *cobra.Command {
 		Use:     "list",
 		Aliases: []string{"ls"},
 		Short:   "List registered Node.js installations",
-		Args:    cobra.NoArgs,
+		Long: "List the Node.js installations registered in ~/.barista/node.json; read-only, no network, and\n" +
+			"no workspace is required (outside a workspace the effective default is the user-level one).\n" +
+			"Text output is a NAME/VERSION/PATH table; TAGS marks managed installations and the effective\n" +
+			"default with its source (default:user or default:workspace).\n" +
+			"--json detail keys: version, managed; the default entry also carries default and defaultSource.\n" +
+			"Related: barista node available lists downloadable versions; barista node use pins the workspace\n" +
+			"override.",
+		Example: `  barista node list
+  barista node ls --json`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

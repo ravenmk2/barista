@@ -15,7 +15,13 @@ func addCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add <path>",
 		Short: "Register an installed Maven (reads the version from lib/maven-core-*.jar)",
-		Args:  cobra.ExactArgs(1),
+		Long: "Register a Maven installation that already exists on disk: the version is probed from lib/maven-core-*.jar and bin/mvn (bin/mvn.cmd on Windows) must exist. Pure filesystem checks — no subprocess, no network, no prompts.\n" +
+			"Registered under the auto name maven-<version> (-1, -2, ... appended when taken) or --name; a custom name must match [a-z0-9][a-z0-9._-]* and must not look like a version.\n" +
+			"--default also makes it the default maven. A colliding --name fails with MAVEN_EXISTS; adding a directory that is already registered creates a second entry and reports the original in JSON detail as samePathAs.\n" +
+			"Files are never modified; unregister with remove, or delete a managed install from disk with uninstall.",
+		Example: `  barista maven add /opt/maven-3.9.11
+  barista maven add ~/tools/maven --name my-maven --default`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

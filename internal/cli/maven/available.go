@@ -16,7 +16,13 @@ func availableCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "available",
 		Short: "List Maven versions available for download from the Apache archive",
-		Args:  cobra.NoArgs,
+		Long: "List Maven versions published on the Apache archive (archive.apache.org) — the same source install downloads from. Requires network; a listing failure reports MAVEN_AVAILABLE_FAILED (exit 1).\n" +
+			"By default only the newest version of each minor line is shown; --all lists every published version, including prereleases like 4.0.0-rc-4.\n" +
+			"Text output is a VERSION/TAGS table; tags mark the newest release (latest) and versions already registered locally (installed, matched by version).\n" +
+			"--json emits one result per version with detail keys version, latest and installed.",
+		Example: `  barista maven available
+  barista maven available --all`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

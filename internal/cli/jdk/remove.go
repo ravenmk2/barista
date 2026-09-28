@@ -17,7 +17,12 @@ func removeCmd() *cobra.Command {
 		Use:               "remove <name>",
 		ValidArgsFunction: comp.Fn(comp.JdkNames),
 		Short:             "Unregister a JDK (keeps files on disk)",
-		Args:              cobra.ExactArgs(1),
+		Long: "Unregister <name> from the registry and keep its files on disk. Use this for JDKs you installed yourself or that \"jdk discover\" found; barista-managed installs are deleted with \"jdk uninstall\" instead.\n" +
+			"Removing an entry that is the default for one or more majors clears those defaults; they are reported as \"cleared default for <majors>\" and in the --json detail key clearedDefaults.\n" +
+			"Fails with JDK_NOT_FOUND when <name> is not registered (exit 1). Never prompts.",
+		Example: `  barista jdk remove myjdk21
+  barista jdk remove temurin17 --json`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			*exitCode = 0
 			_, p, ok := userSettings(cmd)

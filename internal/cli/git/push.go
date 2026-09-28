@@ -14,7 +14,13 @@ func pushCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "push",
 		Short: "Push workspace repositories",
-		Args:  cobra.NoArgs,
+		Long: "Push every selected cloned repository; uncloned repositories are skipped (NOT_CLONED).\n" +
+			"Repositories that are not ahead of their upstream are skipped (NOTHING_TO_PUSH); a repository without an upstream is pushed with -u origin <branch>, setting the upstream automatically.\n" +
+			"--tags pushes tags only (git push --tags), leaving branches untouched.\n" +
+			"Pushing hits the network; --json adds detail.ahead, detail.setUpstream, or detail.tags.",
+		Example: `  barista git push
+  barista git push --tags`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			execute(cmd, "push", func(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo) output.Result {
 				tags, _ := cmd.Flags().GetBool("tags")
