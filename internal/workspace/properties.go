@@ -27,6 +27,18 @@ func (p Properties) Bool(key string) (bool, bool) {
 	return b, ok
 }
 
+func (p Properties) Int(key string) (int, bool) {
+	v, ok := p[key]
+	if !ok {
+		return 0, false
+	}
+	f, ok := v.(float64)
+	if !ok || f != float64(int(f)) || f < 0 {
+		return 0, false
+	}
+	return int(f), true
+}
+
 func LoadProperties(path string) (Properties, error) {
 	data, err := os.ReadFile(path)
 	if os.IsNotExist(err) {

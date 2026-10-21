@@ -161,9 +161,17 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
+func attemptsSuffix(p styler, res Result) string {
+	n, _ := res.Detail["attempts"].(int)
+	if n <= 1 {
+		return ""
+	}
+	return p.Dim(fmt.Sprintf(" (%d attempts)", n))
+}
+
 func fetchDetail(p styler, res Result) string {
 	if !res.Updated() {
-		return p.Branch(res.Branch) + p.Dim(" up to date")
+		return p.Branch(res.Branch) + p.Dim(" up to date") + attemptsSuffix(p, res)
 	}
 	updates, _ := res.Detail["updates"].([]RefUpdate)
 	var changed, added, deleted, commits int
@@ -194,15 +202,15 @@ func fetchDetail(p styler, res Result) string {
 	if deleted > 0 {
 		parts = append(parts, plural(deleted, "pruned ref", "pruned refs"))
 	}
-	return p.Branch(res.Branch) + " fetched, " + strings.Join(parts, ", ")
+	return p.Branch(res.Branch) + " fetched, " + strings.Join(parts, ", ") + attemptsSuffix(p, res)
 }
 
 func pullDetail(p styler, res Result) string {
 	if !res.Updated() {
-		return p.Branch(res.Branch) + p.Dim(" up to date")
+		return p.Branch(res.Branch) + p.Dim(" up to date") + attemptsSuffix(p, res)
 	}
 	commits, _ := res.Detail["commits"].(int)
-	return p.Branch(res.Branch) + " pulled, " + p.Yellow(plural(commits, "new commit", "new commits"))
+	return p.Branch(res.Branch) + " pulled, " + p.Yellow(plural(commits, "new commit", "new commits")) + attemptsSuffix(p, res)
 }
 
 func statusDetail(p styler, res Result) string {

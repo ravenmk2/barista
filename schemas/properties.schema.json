@@ -43,6 +43,16 @@
     "git.pull.rebase": {
       "type": "boolean",
       "description": "Read by barista git pull when --rebase is not passed explicitly; run pull with --rebase"
+    },
+    "git.fetch.retries": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Read by barista git fetch when --retries is not passed explicitly; retry network failures up to N times with exponential backoff (0 disables; built-in default 10)"
+    },
+    "git.pull.retries": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Read by barista git pull when --retries is not passed explicitly; retry network failures up to N times with exponential backoff (0 disables; built-in default 10)"
     }
   }
 }

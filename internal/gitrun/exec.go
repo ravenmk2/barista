@@ -17,9 +17,9 @@ func run(ctx context.Context, dir string, args ...string) (string, error) {
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		msg := strings.TrimSpace(stderr.String())
-		if len(msg) > 500 {
-			msg = "..." + msg[len(msg)-500:]
+		msg := strings.TrimSpace(strings.ReplaceAll(stderr.String(), "\r", ""))
+		if len(msg) > 1500 {
+			msg = "..." + msg[len(msg)-1500:]
 		}
 		if msg == "" {
 			msg = err.Error()

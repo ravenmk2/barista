@@ -71,6 +71,25 @@ func TestLoadPropertiesErrorPropagates(t *testing.T) {
 	}
 }
 
+func TestPropertiesInt(t *testing.T) {
+	p := Properties{"git.fetch.retries": float64(3), "zero": float64(0), "frac": float64(1.5), "neg": float64(-1), "jdk": "17"}
+	if v, ok := p.Int("git.fetch.retries"); !ok || v != 3 {
+		t.Errorf("Int(git.fetch.retries) = %d, %v; want 3, true", v, ok)
+	}
+	if v, ok := p.Int("zero"); !ok || v != 0 {
+		t.Errorf("Int(zero) = %d, %v; want 0, true", v, ok)
+	}
+	for _, key := range []string{"frac", "neg", "jdk", "missing"} {
+		if _, ok := p.Int(key); ok {
+			t.Errorf("Int(%s): want ok=false", key)
+		}
+	}
+	var nilProps Properties
+	if _, ok := nilProps.Int("git.fetch.retries"); ok {
+		t.Error("nil map must report ok=false")
+	}
+}
+
 func TestPropertiesString(t *testing.T) {
 	p := Properties{"jdk": "17", "threads": float64(4), "offline": true}
 	if v, ok := p.String("jdk"); !ok || v != "17" {

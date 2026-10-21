@@ -163,6 +163,18 @@ func execute(cmd *cobra.Command, action string, op repoOp) {
 		return
 	}
 	tr := output.NewTextRenderer(os.Stdout, command, palette, output.NameWidth(names))
+	var noteMu sync.Mutex
+	for i := range tasks {
+		name, run := tasks[i].Name, tasks[i].Run
+		tasks[i].Run = func(ctx context.Context) output.Result {
+			ctx = runner.WithProgress(ctx, func(note string) {
+				noteMu.Lock()
+				defer noteMu.Unlock()
+				fmt.Fprintf(os.Stderr, "barista: %s: %s\n", name, palette.Dim(note))
+			})
+			return run(ctx)
+		}
+	}
 	results := runner.Run(ctx, tasks, parallel, tr.OnResult)
 	tr.Finish(results)
 	*exitCode = output.ExitCode(results)

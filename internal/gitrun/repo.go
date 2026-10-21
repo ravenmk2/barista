@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"barista/internal/output"
+	"barista/internal/retry"
 	"barista/internal/workspace"
 )
 
@@ -177,7 +178,7 @@ func Checkout(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo,
 	return res
 }
 
-func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, prune bool) output.Result {
+func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, prune bool, retries int) output.Result {
 	start := time.Now()
 	res := newResult(repo, "fetch")
 	defer finish(&res, start)
@@ -193,8 +194,10 @@ func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, pr
 	if prune {
 		args = append(args, "--prune")
 	}
-	if _, err := run(ctx, dir, args...); err != nil {
-		return fail(&res, output.CodeGitError, err)
+	_, attempts, err := runWithRetry(ctx, dir, retries, args...)
+	if err != nil {
+		res.Detail = map[string]any{"prune": prune, "attempts": attempts}
+		return fail(&res, output.CodeGitError, errors.New(err.Error()+retry.AttemptsNote(attempts)))
 	}
 	after, err := remoteRefs(ctx, dir)
 	if err != nil {
@@ -211,11 +214,11 @@ func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, pr
 	}
 	res.Status = output.StatusOK
 	res.Branch = currentBranch(ctx, dir)
-	res.Detail = map[string]any{"prune": prune, "updated": len(updates) > 0, "updates": updates}
+	res.Detail = map[string]any{"prune": prune, "updated": len(updates) > 0, "updates": updates, "attempts": attempts}
 	return res
 }
 
-func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, rebase bool) output.Result {
+func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, rebase bool, retries int) output.Result {
 	start := time.Now()
 	res := newResult(repo, "pull")
 	defer finish(&res, start)
@@ -231,8 +234,10 @@ func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, reb
 	if rebase {
 		args = append(args, "--rebase")
 	}
-	if _, err := run(ctx, dir, args...); err != nil {
-		return fail(&res, output.CodeGitError, err)
+	_, attempts, err := runWithRetry(ctx, dir, retries, args...)
+	if err != nil {
+		res.Detail = map[string]any{"rebase": rebase, "attempts": attempts}
+		return fail(&res, output.CodeGitError, errors.New(err.Error()+retry.AttemptsNote(attempts)))
 	}
 	newHEAD, err := headOID(ctx, dir)
 	if err != nil {
@@ -255,6 +260,7 @@ func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, reb
 		"updated":    newHEAD != oldHEAD,
 		"commits":    commits,
 		"commitList": commitList,
+		"attempts":   attempts,
 	}
 	return res
 }

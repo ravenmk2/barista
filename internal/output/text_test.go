@@ -152,6 +152,23 @@ func TestPullDetail(t *testing.T) {
 	}
 }
 
+func TestFetchPullAttemptsSuffix(t *testing.T) {
+	p := NewPalette(false)
+
+	upToDate := Result{Branch: "main", Detail: map[string]any{"updated": false, "updates": []RefUpdate{}, "attempts": 3}}
+	if got, want := fetchDetail(p, upToDate), "main up to date (3 attempts)"; got != want {
+		t.Errorf("fetch with retries: got %q, want %q", got, want)
+	}
+	upToDate.Detail["attempts"] = 1
+	if got, want := fetchDetail(p, upToDate), "main up to date"; got != want {
+		t.Errorf("fetch first try: got %q, want %q", got, want)
+	}
+	pulled := Result{Branch: "main", Detail: map[string]any{"updated": true, "commits": 2, "attempts": 2}}
+	if got, want := pullDetail(p, pulled), "main pulled, 2 new commits (2 attempts)"; got != want {
+		t.Errorf("pull with retries: got %q, want %q", got, want)
+	}
+}
+
 func TestFetchPullTrailerAndAttention(t *testing.T) {
 	results := []Result{
 		{Name: "repo-a", Status: StatusOK, Action: "fetch", Branch: "main",

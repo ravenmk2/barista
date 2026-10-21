@@ -125,8 +125,8 @@ barista init --repo-base-url git@github.com:org/ --scan
 | ------------------- | ------------------------------------------ | ---------- |
 | `status`            | 离线查看各仓库状态，末尾汇总有变更的仓库   | —          |
 | `clone`             | 克隆缺失的仓库（已存在则 skipped `REPO_EXISTS`） | —          |
-| `fetch`             | 批量 fetch，报告各仓库远端 ref 更新情况    | `--prune`  |
-| `pull`              | 批量 pull，报告各仓库合入的新提交数        | `--rebase` |
+| `fetch`             | 批量 fetch，报告各仓库远端 ref 更新情况    | `--prune` `--retries`  |
+| `pull`              | 批量 pull，报告各仓库合入的新提交数        | `--rebase` `--retries` |
 | `push`              | 批量 push                                  | `--tags`   |
 | `checkout <branch>` | 切换或创建分支                             | —          |
 
@@ -139,6 +139,7 @@ barista init --repo-base-url git@github.com:org/ --scan
 - status 中未跟踪 upstream 的本地分支带 `*` 后缀，且 ahead/behind 显示 `-`（无 upstream 可比较）；JSON detail 含 `tracked` 布尔字段
 - fetch 通过前后 `refs/remotes` 快照对比得出更新：无更新显示 `up to date`，有更新显示 `N refs advanced (+M commits) / new refs / pruned refs`，有更新的仓库名黄色高亮、末尾汇总 `Updated: ...`；JSON detail 含 `updated` 布尔与 `updates[]`（`ref` / `kind: update|new|delete` / `old` / `new` / `commits`）
 - pull 通过前后 HEAD 对比得出更新：无更新显示 `up to date`，有更新显示 `N new commits`；JSON detail 含 `updated`、`commits` 与 `commitList`（`%h %s`，上限 20 条）
+- fetch/pull 失败自动重试：默认 `--retries 10`、指数退避 1s/2s/4s/…（单次封顶 30s），`--retries 0` 关闭；flag 未显式给出时回退 properties.json 的 `git.fetch.retries` / `git.pull.retries`；明确可识别的永久性错误（认证失败、仓库不存在、合并冲突、工作区脏、本地锁文件等）立即失败，其余错误一律重试（兜底报错无法区分网络抖动与远端限流，重试+退避对两者都有效）；重试后成功的行尾追加 dim `(N attempts)`，最终失败的消息含 `failed after N attempts`，JSON detail 恒含 `attempts`（≥1）；非 TTY 下每次重试即时往 stderr 打一行 `barista: <repo>: attempt K/N failed (...); retrying in Xs`（TTY 与 `--json` 不打中途进度）
 
 ```bash
 barista git status --label java
