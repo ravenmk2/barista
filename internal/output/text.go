@@ -55,7 +55,13 @@ func (r *TextRenderer) OnResult(_ int, res Result) {
 }
 
 func (r *TextRenderer) attention(res Result) bool {
-	return r.command == "git status" && res.Changed()
+	switch r.command {
+	case "git status":
+		return res.Changed()
+	case "git fetch", "git pull":
+		return res.Updated()
+	}
+	return false
 }
 
 func (r *TextRenderer) Finish(results []Result) {
@@ -82,6 +88,8 @@ func (r *TextRenderer) Finish(results []Result) {
 	switch r.command {
 	case "git status":
 		r.trailer("Repositories with changes: ", selectNames(results, func(res Result) bool { return res.Changed() }))
+	case "git fetch", "git pull":
+		r.trailer("Updated: ", selectNames(results, func(res Result) bool { return res.Updated() }))
 	case "git checkout":
 		r.trailer("Dirty worktrees (skipped): ", selectNames(results, func(res Result) bool {
 			return res.Error != nil && res.Error.Code == CodeDirtyWorktree
@@ -131,9 +139,9 @@ func describe(p styler, res Result) string {
 			return "switched to " + p.Branch(res.Branch)
 		}
 	case "fetch":
-		return fmt.Sprintf("%s fetched (prune=%v)", p.Branch(res.Branch), d["prune"])
+		return fetchDetail(p, res)
 	case "pull":
-		return fmt.Sprintf("%s pulled (rebase=%v)", p.Branch(res.Branch), d["rebase"])
+		return pullDetail(p, res)
 	case "push":
 		verb := "pushed"
 		if d["tags"] == true {
@@ -144,6 +152,57 @@ func describe(p styler, res Result) string {
 		return p.Branch(res.Branch) + " " + verb
 	}
 	return "ok"
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return fmt.Sprintf("%d %s", n, one)
+	}
+	return fmt.Sprintf("%d %s", n, many)
+}
+
+func fetchDetail(p styler, res Result) string {
+	if !res.Updated() {
+		return p.Branch(res.Branch) + p.Dim(" up to date")
+	}
+	updates, _ := res.Detail["updates"].([]RefUpdate)
+	var changed, added, deleted, commits int
+	for _, u := range updates {
+		switch u.Kind {
+		case RefUpdated:
+			changed++
+			if u.Commits != nil {
+				commits += *u.Commits
+			}
+		case RefNew:
+			added++
+		case RefDeleted:
+			deleted++
+		}
+	}
+	parts := []string{}
+	if changed > 0 {
+		s := plural(changed, "ref", "refs") + " advanced"
+		if commits > 0 {
+			s += " (+" + plural(commits, "commit", "commits") + ")"
+		}
+		parts = append(parts, p.Yellow(s))
+	}
+	if added > 0 {
+		parts = append(parts, plural(added, "new ref", "new refs"))
+	}
+	if deleted > 0 {
+		parts = append(parts, plural(deleted, "pruned ref", "pruned refs"))
+	}
+	return p.Branch(res.Branch) + " fetched, " + strings.Join(parts, ", ")
+}
+
+func pullDetail(p styler, res Result) string {
+	if !res.Updated() {
+		return p.Branch(res.Branch) + p.Dim(" up to date")
+	}
+	commits, _ := res.Detail["commits"].(int)
+	return p.Branch(res.Branch) + " pulled, " + p.Yellow(plural(commits, "new commit", "new commits"))
 }
 
 func statusDetail(p styler, res Result) string {

@@ -84,6 +84,20 @@ const (
 	CodeConfirmationRequired    = "CONFIRMATION_REQUIRED"
 )
 
+const (
+	RefUpdated = "update"
+	RefNew     = "new"
+	RefDeleted = "delete"
+)
+
+type RefUpdate struct {
+	Ref     string `json:"ref"`
+	Kind    string `json:"kind"`
+	Old     string `json:"old,omitempty"`
+	New     string `json:"new,omitempty"`
+	Commits *int   `json:"commits,omitempty"`
+}
+
 type ErrInfo struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -103,6 +117,11 @@ type Result struct {
 
 func (r Result) Changed() bool {
 	b, _ := r.Detail["changed"].(bool)
+	return b
+}
+
+func (r Result) Updated() bool {
+	b, _ := r.Detail["updated"].(bool)
 	return b
 }
 

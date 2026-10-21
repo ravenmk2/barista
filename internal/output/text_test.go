@@ -1,7 +1,9 @@
 package output
 
 import (
+	"bytes"
 	"maps"
+	"strings"
 	"testing"
 )
 
@@ -94,5 +96,88 @@ func TestStatusDetailTrackedMarker(t *testing.T) {
 	maps.Copy(local.Detail, base)
 	if got, want := statusDetail(p, local), "feature/x* ahead=- behind=- staged=0 modified=3 untracked=0"; got != want {
 		t.Errorf("untracked: got %q, want %q", got, want)
+	}
+}
+
+func ptrInt(n int) *int { return &n }
+
+func TestFetchDetail(t *testing.T) {
+	p := NewPalette(false)
+
+	upToDate := Result{Branch: "main", Detail: map[string]any{"prune": false, "updated": false, "updates": []RefUpdate{}}}
+	if got, want := fetchDetail(p, upToDate), "main up to date"; got != want {
+		t.Errorf("up to date: got %q, want %q", got, want)
+	}
+
+	advanced := Result{Branch: "main", Detail: map[string]any{
+		"prune": false, "updated": true,
+		"updates": []RefUpdate{
+			{Ref: "origin/main", Kind: RefUpdated, Old: "a", New: "b", Commits: ptrInt(5)},
+			{Ref: "origin/dev", Kind: RefUpdated, Old: "c", New: "d", Commits: ptrInt(1)},
+		},
+	}}
+	if got, want := fetchDetail(p, advanced), "main fetched, 2 refs advanced (+6 commits)"; got != want {
+		t.Errorf("advanced: got %q, want %q", got, want)
+	}
+
+	mixed := Result{Branch: "main", Detail: map[string]any{
+		"prune": true, "updated": true,
+		"updates": []RefUpdate{
+			{Ref: "origin/main", Kind: RefUpdated, Old: "a", New: "b", Commits: ptrInt(1)},
+			{Ref: "origin/feature", Kind: RefNew, New: "c"},
+			{Ref: "origin/stale", Kind: RefDeleted, Old: "d"},
+		},
+	}}
+	if got, want := fetchDetail(p, mixed), "main fetched, 1 ref advanced (+1 commit), 1 new ref, 1 pruned ref"; got != want {
+		t.Errorf("mixed: got %q, want %q", got, want)
+	}
+}
+
+func TestPullDetail(t *testing.T) {
+	p := NewPalette(false)
+
+	upToDate := Result{Branch: "main", Detail: map[string]any{"rebase": false, "updated": false, "commits": 0, "commitList": []string{}}}
+	if got, want := pullDetail(p, upToDate), "main up to date"; got != want {
+		t.Errorf("up to date: got %q, want %q", got, want)
+	}
+
+	one := Result{Branch: "main", Detail: map[string]any{"rebase": false, "updated": true, "commits": 1, "commitList": []string{"a1b2c3d fix"}}}
+	if got, want := pullDetail(p, one), "main pulled, 1 new commit"; got != want {
+		t.Errorf("one commit: got %q, want %q", got, want)
+	}
+
+	many := Result{Branch: "main", Detail: map[string]any{"rebase": true, "updated": true, "commits": 3, "commitList": []string{"a", "b", "c"}}}
+	if got, want := pullDetail(p, many), "main pulled, 3 new commits"; got != want {
+		t.Errorf("many commits: got %q, want %q", got, want)
+	}
+}
+
+func TestFetchPullTrailerAndAttention(t *testing.T) {
+	results := []Result{
+		{Name: "repo-a", Status: StatusOK, Action: "fetch", Branch: "main",
+			Detail: map[string]any{"updated": false, "updates": []RefUpdate{}}},
+		{Name: "repo-b", Status: StatusOK, Action: "fetch", Branch: "main",
+			Detail: map[string]any{"updated": true, "updates": []RefUpdate{{Ref: "origin/main", Kind: RefUpdated, Old: "a", New: "b"}}}},
+		{Name: "repo-c", Status: StatusSkipped, Action: "fetch",
+			Error: &ErrInfo{Code: CodeNotCloned, Message: "repository not cloned"}},
+	}
+
+	for _, command := range []string{"git fetch", "git pull"} {
+		var buf bytes.Buffer
+		tr := NewTextRenderer(&buf, command, NewPalette(false), NameWidth([]string{"repo-a", "repo-b", "repo-c"}))
+		if tr.attention(results[0]) {
+			t.Errorf("%s: repo-a should not get attention", command)
+		}
+		if !tr.attention(results[1]) {
+			t.Errorf("%s: repo-b should get attention", command)
+		}
+		tr.Finish(results)
+		out := buf.String()
+		if !strings.Contains(out, "Updated: repo-b") {
+			t.Errorf("%s: trailer missing, got %q", command, out)
+		}
+		if strings.Contains(out, "repo-a,") || strings.Contains(out, "repo-c") {
+			t.Errorf("%s: trailer should list only updated repos, got %q", command, out)
+		}
 	}
 }

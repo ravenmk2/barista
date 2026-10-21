@@ -185,6 +185,10 @@ func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, pr
 	if !isGitRepo(ctx, dir) {
 		return skip(&res, output.CodeNotCloned, "repository not cloned")
 	}
+	before, err := remoteRefs(ctx, dir)
+	if err != nil {
+		return fail(&res, output.CodeGitError, err)
+	}
 	args := []string{"fetch"}
 	if prune {
 		args = append(args, "--prune")
@@ -192,9 +196,22 @@ func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, pr
 	if _, err := run(ctx, dir, args...); err != nil {
 		return fail(&res, output.CodeGitError, err)
 	}
+	after, err := remoteRefs(ctx, dir)
+	if err != nil {
+		return fail(&res, output.CodeGitError, err)
+	}
+	updates := diffRemoteRefs(before, after)
+	for i := range updates {
+		if updates[i].Kind != output.RefUpdated {
+			continue
+		}
+		if n, err := countCommits(ctx, dir, updates[i].Old, updates[i].New); err == nil {
+			updates[i].Commits = &n
+		}
+	}
 	res.Status = output.StatusOK
 	res.Branch = currentBranch(ctx, dir)
-	res.Detail = map[string]any{"prune": prune}
+	res.Detail = map[string]any{"prune": prune, "updated": len(updates) > 0, "updates": updates}
 	return res
 }
 
@@ -206,6 +223,10 @@ func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, reb
 	if !isGitRepo(ctx, dir) {
 		return skip(&res, output.CodeNotCloned, "repository not cloned")
 	}
+	oldHEAD, err := headOID(ctx, dir)
+	if err != nil {
+		return fail(&res, output.CodeGitError, err)
+	}
 	args := []string{"pull"}
 	if rebase {
 		args = append(args, "--rebase")
@@ -213,9 +234,28 @@ func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, reb
 	if _, err := run(ctx, dir, args...); err != nil {
 		return fail(&res, output.CodeGitError, err)
 	}
+	newHEAD, err := headOID(ctx, dir)
+	if err != nil {
+		return fail(&res, output.CodeGitError, err)
+	}
+	commits := 0
+	commitList := []string{}
+	if newHEAD != oldHEAD {
+		if n, err := countCommits(ctx, dir, oldHEAD, newHEAD); err == nil {
+			commits = n
+		}
+		if list, err := commitSubjects(ctx, dir, oldHEAD, newHEAD); err == nil {
+			commitList = list
+		}
+	}
 	res.Status = output.StatusOK
 	res.Branch = currentBranch(ctx, dir)
-	res.Detail = map[string]any{"rebase": rebase}
+	res.Detail = map[string]any{
+		"rebase":     rebase,
+		"updated":    newHEAD != oldHEAD,
+		"commits":    commits,
+		"commitList": commitList,
+	}
 	return res
 }
 

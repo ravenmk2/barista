@@ -125,8 +125,8 @@ barista init --repo-base-url git@github.com:org/ --scan
 | ------------------- | ------------------------------------------ | ---------- |
 | `status`            | 离线查看各仓库状态，末尾汇总有变更的仓库   | —          |
 | `clone`             | 克隆缺失的仓库（已存在则 skipped `REPO_EXISTS`） | —          |
-| `fetch`             | 批量 fetch                                 | `--prune`  |
-| `pull`              | 批量 pull                                  | `--rebase` |
+| `fetch`             | 批量 fetch，报告各仓库远端 ref 更新情况    | `--prune`  |
+| `pull`              | 批量 pull，报告各仓库合入的新提交数        | `--rebase` |
 | `push`              | 批量 push                                  | `--tags`   |
 | `checkout <branch>` | 切换或创建分支                             | —          |
 
@@ -137,6 +137,8 @@ barista init --repo-base-url git@github.com:org/ --scan
 - checkout 遇未提交变更（staged/modified）报 skipped `DIRTY_WORKTREE`
 - text 输出中 repo 名按本批最长名动态对齐（上限 40 字符，超长截断为 `…`）；分支按类别着色：`main`/`master`/`trunk` 绿、`develop`/`dev` 蓝、`release/**` 青、`feature/**` 黄、`hotfix/**`/`fix/**`/`bugfix/**` 品红，其余不着色（`origin/` 前缀不影响分类）
 - status 中未跟踪 upstream 的本地分支带 `*` 后缀，且 ahead/behind 显示 `-`（无 upstream 可比较）；JSON detail 含 `tracked` 布尔字段
+- fetch 通过前后 `refs/remotes` 快照对比得出更新：无更新显示 `up to date`，有更新显示 `N refs advanced (+M commits) / new refs / pruned refs`，有更新的仓库名黄色高亮、末尾汇总 `Updated: ...`；JSON detail 含 `updated` 布尔与 `updates[]`（`ref` / `kind: update|new|delete` / `old` / `new` / `commits`）
+- pull 通过前后 HEAD 对比得出更新：无更新显示 `up to date`，有更新显示 `N new commits`；JSON detail 含 `updated`、`commits` 与 `commitList`（`%h %s`，上限 20 条）
 
 ```bash
 barista git status --label java
