@@ -1,0 +1,8 @@
+.git
+.github
+.agents
+.temp
+dist
+docs
+Dockerfile
+.dockerignore

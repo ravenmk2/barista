@@ -22,6 +22,27 @@
 ./build.sh --install   # 构建并装到 ~/.local/bin/
 ```
 
+### Docker
+
+镜像基于 Python 3.15 + uv，内置 Git 与 SSH 客户端，支持 `linux/amd64` 和 `linux/arm64`：
+
+```bash
+docker pull ghcr.io/ravenmk2/barista:latest
+docker run --rm ghcr.io/ravenmk2/barista:latest --version
+```
+
+挂载工作区与独立 home，以保留配置和已安装的工具链：
+
+```bash
+docker run --rm \
+  -v barista-home:/home/barista \
+  -v "$PWD:/workspace" \
+  -w /workspace \
+  ghcr.io/ravenmk2/barista:latest git status
+```
+
+容器内应通过拉取新镜像升级，不使用 `barista upgrade`。
+
 ## 快速上手
 
 在工作区根目录初始化（已有检出的目录可加 `--scan` 直接导入）：
