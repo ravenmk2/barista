@@ -4,7 +4,7 @@
 
 ## internal/deps 包职责
 
-从 `repos[].deps` 声明建图；dangling 检测、SCC 环检测（Tarjan）、构建层级（1 + 依赖链最长路径，环成员共享层级）。纯函数，不碰文件系统与子进程。
+从 `repos[].deps` 声明建图；dangling 检测、SCC 环检测（Tarjan）、构建层级（1 + 依赖链最长路径，环成员共享层级）。构图时建立反向依赖和环成员索引，构建层级与环检测共享一次 Tarjan 结果。纯函数，不碰文件系统与子进程。
 
 ## 命令组（cli/deps）
 

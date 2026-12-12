@@ -34,11 +34,10 @@ func orderCmd() *cobra.Command {
 				return nil
 			}
 			levels := g.Levels()
-			cycles := g.Cycles()
 			results := make([]output.Result, len(repos))
 			for i, r := range repos {
 				detail := map[string]any{"buildLevel": levels[r.Name]}
-				if c := g.CycleOf(r.Name, cycles); len(c) > 0 {
+				if c := g.CycleOf(r.Name); len(c) > 0 {
 					detail["cycle"] = c
 				}
 				results[i] = output.Result{
@@ -50,7 +49,7 @@ func orderCmd() *cobra.Command {
 				}
 			}
 			if jsonOut, _ := cmd.Flags().GetBool("json"); !jsonOut {
-				printOrder(g, repos, levels, cycles, palette(ws))
+				printOrder(g, repos, levels, palette(ws))
 			}
 			finish(cmd, ws, results)
 			return nil
@@ -58,7 +57,7 @@ func orderCmd() *cobra.Command {
 	}
 }
 
-func printOrder(g *deps.Graph, repos []workspace.Repo, levels map[string]int, cycles [][]string, p output.Palette) {
+func printOrder(g *deps.Graph, repos []workspace.Repo, levels map[string]int, p output.Palette) {
 	sorted := make([]workspace.Repo, len(repos))
 	copy(sorted, repos)
 	sort.SliceStable(sorted, func(i, j int) bool {
@@ -67,7 +66,7 @@ func printOrder(g *deps.Graph, repos []workspace.Repo, levels map[string]int, cy
 	w := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
 	for _, r := range sorted {
 		line := fmt.Sprintf("%d\t%s", levels[r.Name], r.Name)
-		if c := g.CycleOf(r.Name, cycles); len(c) > 0 {
+		if c := g.CycleOf(r.Name); len(c) > 0 {
 			line += "\t" + p.Red("cycle: "+strings.Join(c, ", "))
 		}
 		_, _ = fmt.Fprintln(w, line)

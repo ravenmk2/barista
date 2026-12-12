@@ -7,17 +7,23 @@ import (
 )
 
 type Graph struct {
-	order    []string
-	index    map[string]int
-	edges    map[string][]string
-	dangling map[string][]string
+	order       []string
+	index       map[string]int
+	edges       map[string][]string
+	dangling    map[string][]string
+	reverse     map[string][]string
+	components  [][]string
+	cycles      [][]string
+	cycleByName map[string][]string
 }
 
 func Build(repos []workspace.Repo) *Graph {
 	g := &Graph{
-		index:    make(map[string]int, len(repos)),
-		edges:    make(map[string][]string, len(repos)),
-		dangling: make(map[string][]string),
+		index:       make(map[string]int, len(repos)),
+		edges:       make(map[string][]string, len(repos)),
+		dangling:    make(map[string][]string),
+		reverse:     make(map[string][]string),
+		cycleByName: make(map[string][]string),
 	}
 	for i, r := range repos {
 		g.order = append(g.order, r.Name)
@@ -27,9 +33,20 @@ func Build(repos []workspace.Repo) *Graph {
 		for _, d := range r.Deps {
 			if _, ok := g.index[d]; ok {
 				g.edges[r.Name] = append(g.edges[r.Name], d)
+				users := g.reverse[d]
+				if len(users) == 0 || users[len(users)-1] != r.Name {
+					g.reverse[d] = append(users, r.Name)
+				}
 			} else {
 				g.dangling[r.Name] = append(g.dangling[r.Name], d)
 			}
+		}
+	}
+	g.components = g.tarjan()
+	g.cycles = g.collectCycles()
+	for _, cycle := range g.cycles {
+		for _, name := range cycle {
+			g.cycleByName[name] = cycle
 		}
 	}
 	return g
@@ -53,22 +70,15 @@ func (g *Graph) HasDangling() bool {
 }
 
 func (g *Graph) DependedBy(name string) []string {
-	var out []string
-	for _, n := range g.order {
-		for _, d := range g.edges[n] {
-			if d == name {
-				out = append(out, n)
-				break
-			}
-		}
-	}
-	return out
+	return g.reverse[name]
 }
 
 // Cycles returns the strongly connected components with more than one
 // member, plus self-loops, each sorted by declaration order.
-func (g *Graph) Cycles() [][]string {
-	sccs := g.tarjan()
+func (g *Graph) Cycles() [][]string { return g.cycles }
+
+func (g *Graph) collectCycles() [][]string {
+	sccs := g.components
 	var out [][]string
 	for _, scc := range sccs {
 		if len(scc) > 1 {
@@ -87,21 +97,12 @@ func (g *Graph) Cycles() [][]string {
 }
 
 // CycleOf returns the cycle members containing name, or nil.
-func (g *Graph) CycleOf(name string, cycles [][]string) []string {
-	for _, c := range cycles {
-		for _, n := range c {
-			if n == name {
-				return c
-			}
-		}
-	}
-	return nil
-}
+func (g *Graph) CycleOf(name string) []string { return g.cycleByName[name] }
 
 // Levels assigns every repo a 1-based build level: a repo's level is one
 // above the deepest dependency chain below it. Cycle members share a level.
 func (g *Graph) Levels() map[string]int {
-	sccs := g.tarjan()
+	sccs := g.components
 	compOf := make(map[string]int, len(g.order))
 	for i, scc := range sccs {
 		for _, n := range scc {

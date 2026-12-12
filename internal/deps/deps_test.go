@@ -37,7 +37,7 @@ func TestBuildEdgesAndDangling(t *testing.T) {
 }
 
 func TestDependedBy(t *testing.T) {
-	g := Build(repos("lib", "a", []string{"lib"}, "b", []string{"lib"}))
+	g := Build(repos("lib", "a", []string{"lib", "b", "lib"}, "b", []string{"lib"}))
 	if got := g.DependedBy("lib"); !reflect.DeepEqual(got, []string{"a", "b"}) {
 		t.Errorf("DependedBy(lib) = %v, want [a b]", got)
 	}
@@ -86,10 +86,10 @@ func TestCycles(t *testing.T) {
 	if !reflect.DeepEqual(cycles, want) {
 		t.Errorf("Cycles() = %v, want %v", cycles, want)
 	}
-	if got := g.CycleOf("b", cycles); !reflect.DeepEqual(got, []string{"a", "b"}) {
+	if got := g.CycleOf("b"); !reflect.DeepEqual(got, []string{"a", "b"}) {
 		t.Errorf("CycleOf(b) = %v", got)
 	}
-	if got := g.CycleOf("free", cycles); got != nil {
+	if got := g.CycleOf("free"); got != nil {
 		t.Errorf("CycleOf(free) = %v, want nil", got)
 	}
 }

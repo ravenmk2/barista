@@ -33,7 +33,6 @@ func showCmd() *cobra.Command {
 			if !ok {
 				return nil
 			}
-			cycles := g.Cycles()
 			results := make([]output.Result, len(repos))
 			for i, r := range repos {
 				detail := map[string]any{
@@ -43,7 +42,7 @@ func showCmd() *cobra.Command {
 				if d := g.Dangling(r.Name); len(d) > 0 {
 					detail["dangling"] = d
 				}
-				if c := g.CycleOf(r.Name, cycles); len(c) > 0 {
+				if c := g.CycleOf(r.Name); len(c) > 0 {
 					detail["cycle"] = c
 				}
 				results[i] = output.Result{
@@ -55,7 +54,7 @@ func showCmd() *cobra.Command {
 				}
 			}
 			if jsonOut, _ := cmd.Flags().GetBool("json"); !jsonOut {
-				printShow(g, repos, cycles, palette(ws))
+				printShow(g, repos, palette(ws))
 			}
 			finish(cmd, ws, results)
 			return nil
@@ -70,14 +69,14 @@ func nonNil(s []string) []string {
 	return s
 }
 
-func printShow(g *deps.Graph, repos []workspace.Repo, cycles [][]string, p output.Palette) {
+func printShow(g *deps.Graph, repos []workspace.Repo, p output.Palette) {
 	w := tabwriter.NewWriter(os.Stdout, 0, 4, 2, ' ', 0)
 	for _, r := range repos {
 		var marks []string
 		if d := g.Dangling(r.Name); len(d) > 0 {
 			marks = append(marks, p.Yellow("unknown: "+strings.Join(d, ", ")))
 		}
-		if c := g.CycleOf(r.Name, cycles); len(c) > 0 {
+		if c := g.CycleOf(r.Name); len(c) > 0 {
 			marks = append(marks, p.Red("cycle: "+strings.Join(c, ", ")))
 		}
 		arrow := p.Dim("-")
