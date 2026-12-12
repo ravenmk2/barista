@@ -51,7 +51,7 @@ func NewRootCmd(version string) *cobra.Command {
 			"Output contract: human-readable text on stdout, diagnostics on stderr. With --json,\n" +
 			"stdout carries an envelope {\"schemaVersion\":1,\"command\":...,\"results\":[...]} with\n" +
 			"machine-readable error codes. Exit codes: 0 success, 1 some operation failed,\n" +
-			"2 usage or configuration error. Non-TTY runs never prompt; pass the documented flags\n" +
+			"2 usage or configuration error (USAGE_ERROR for invalid arguments with --json). Non-TTY runs never prompt; pass the documented flags\n" +
 			"(e.g. --yes) instead. All operations are idempotent.\n" +
 			"\n" +
 			"Help system: \"barista <command> --help\" prints a short human summary; \"barista help\n" +

@@ -33,6 +33,7 @@ fang 框架另自带隐藏的 `man` 命令（生成 manpages）与 root 的 `--v
 
 - text：非 TTY 逐条输出；TTY 下 git 命令组渲染实时面板
 - JSON：`--json` 时输出 envelope，含 `schemaVersion: 1`、`command`、`success`、`results`；结果顺序与声明顺序一致
+- 缺少必填参数、未知 flag 等用法错误在 --json 下返回 USAGE_ERROR（exit 2）；help 与 schema 保持独立输出契约，-- 后透传的参数不会开启 JSON。
 - 错误：stderr 输出 `barista: CODE: message`（可带 `hint:` 行），`--json` 时 stdout 另出 error envelope
 - 例外：`jdk`/`maven`/`gradle`/`node` 的 `which`（非 `--pathonly`）恒输出 JSON envelope，不受 `--json` 影响；`schema` 组只有 `show`（schema 原文）与 `validate`（校验结果）恒输出 JSON（`list` 与裸 `barista schema` 输出纯文本列表），其错误格式为 `barista: <msg>`（无 CODE、无 hint）；jdk/maven/gradle/node 的 `path`/`home` 与 `which --pathonly` 输出纯路径，无尾随换行
 - jdk/maven/gradle/node 单目标命令（add/remove/set-default/set-jdk/use/install/uninstall）：text 模式下结果级失败以 `failed <name>: CODE: message`（可带 `hint:` 行）输出到 stderr；`--json` 时失败只体现在 envelope 的 results 中
