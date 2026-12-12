@@ -189,7 +189,7 @@ barista repo add order-service --no-clone    # 相对 URL，走 baseUrl
 ### remove 要点
 
 - 默认仅注销清单条目，保留磁盘检出，无确认（同 `jdk remove` 语义）；name 不在清单报 `REPO_NOT_FOUND`（exit 1）
-- `--delete` 连带删除检出目录：仅当目标是 git 检出（`.git` 存在）才删，防止误删普通目录（不符报 `NOT_CLONED` exit 1）；确认契约同 uninstall——TTY 询问 / 非 TTY `CONFIRMATION_REQUIRED`（exit 2）/ `--yes` 直通；TTY 下回答 no 标记 skipped/aborted
+- `--delete` 连带删除检出目录：只允许删除工作区内的独立检出根，origin 必须与清单匹配，拒绝工作区根、越界路径和包含其他注册仓库的目录（exit 1）；确认契约同 uninstall——TTY 询问 / 非 TTY `CONFIRMATION_REQUIRED`（exit 2）/ `--yes` 直通；TTY 下回答 no 标记 skipped/aborted
 - 写 repos.json 为原子写，保留未知顶层字段与其余条目的原始字节
 - exit 0 成功（含 TTY 取消）/ 1 未找到条目或删除失败 / 2 用法、配置与确认类错误
 

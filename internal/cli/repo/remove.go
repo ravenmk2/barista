@@ -12,6 +12,7 @@ import (
 
 	"barista/internal/cli/comp"
 	"barista/internal/cli/doc"
+	"barista/internal/gitrun"
 	"barista/internal/output"
 	"barista/internal/workspace"
 )
@@ -24,7 +25,7 @@ func removeCmd() *cobra.Command {
 		Long:              "Unregister a repository from .barista/repos.json, keeping the checkout on disk unless --delete is given.",
 		Annotations: map[string]string{doc.DetailKey: "Unregister a repository from .barista/repos.json. The checkout stays on disk\n" +
 			"unless --delete is given, which removes it after confirmation (requires the path\n" +
-			"to be a git checkout)."},
+			"to be a checkout root with a matching origin, strictly inside the workspace, without other registered repositories inside it)."},
 		Example: `  barista repo remove order-service
   barista repo remove order-service --delete --yes`,
 		Args: cobra.ExactArgs(1),
@@ -57,22 +58,21 @@ func removeCmd() *cobra.Command {
 			}
 			res.Path = entry.Path
 			deleted := false
+			var before func(*workspace.Workspace) error
 			del, _ := cmd.Flags().GetBool("delete")
 			if del {
 				abs := ws.AbsPath(*entry)
-				exists := false
-				if _, err := os.Stat(abs); err == nil {
-					exists = true
-				}
-				if exists && !isCheckout(abs) {
-					failRes(&output.ErrInfo{
-						Code:    output.CodeNotCloned,
-						Message: fmt.Sprintf("%s exists but is not a git checkout; refusing to delete it", filepath.ToSlash(abs)),
-						Hint:    "delete it manually or run without --delete",
-					})
+				_, err := os.Stat(abs)
+				if err != nil && !os.IsNotExist(err) {
+					failRes(deleteError(err))
 					return nil
 				}
-				if exists {
+				if err == nil {
+					if e := checkDelete(cmd, ws, *entry); e != nil {
+						failRes(e)
+						return nil
+					}
+
 					if confirmed, _ := cmd.Flags().GetBool("yes"); !confirmed {
 						if !output.StdinIsTerminal() {
 							fail(cmd, &output.ErrInfo{
@@ -85,30 +85,39 @@ func removeCmd() *cobra.Command {
 						fmt.Fprintf(os.Stderr, "delete %s? [y/N] ", palette(ws).Red(filepath.ToSlash(abs)))
 						line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 						if a := strings.TrimSpace(line); !strings.EqualFold(a, "y") && !strings.EqualFold(a, "yes") {
-							fmt.Println(palette(ws).Dim("aborted"))
+							if jsonOut, _ := cmd.Flags().GetBool("json"); !jsonOut {
+								fmt.Println(palette(ws).Dim("aborted"))
+							}
 							res.Status = output.StatusSkipped
 							res.Detail = map[string]any{"reason": "aborted"}
 							finish(cmd, ws, []output.Result{res})
 							return nil
 						}
 					}
-					if err := os.RemoveAll(abs); err != nil {
-						failRes(&output.ErrInfo{
-							Code:    output.CodeRepoDeleteFailed,
-							Message: fmt.Sprintf("cannot delete %s: %v", filepath.ToSlash(abs), err),
-						})
+					before = func(current *workspace.Workspace) error {
+						if e := checkDelete(cmd, current, *entry); e != nil {
+							return errors.New(e.Message)
+						}
+						root, err := os.OpenRoot(current.Root)
+						if err != nil {
+							return err
+						}
+						defer func() { _ = root.Close() }()
+						if err := root.RemoveAll(filepath.FromSlash(entry.Path)); err != nil {
+							return err
+						}
+						deleted = true
 						return nil
 					}
-					deleted = true
 				}
 			}
-			if _, removed, err := workspace.RemoveRepo(ws.Root, name); err != nil {
-				e := &output.ErrInfo{Code: output.CodeConfigError, Message: err.Error()}
-				var le *workspace.LoadError
-				if errors.As(err, &le) {
-					e.Code, e.Message, e.Hint = le.Code, le.Message, le.Hint
+			if _, removed, err := workspace.RemoveRepoChecked(ws.Root, name, before); err != nil {
+				var loadErr *workspace.LoadError
+				if !errors.As(err, &loadErr) {
+					failRes(deleteError(err))
+					return nil
 				}
-				fail(cmd, e)
+				fail(cmd, &output.ErrInfo{Code: loadErr.Code, Message: loadErr.Message, Hint: loadErr.Hint})
 				return nil
 			} else if !removed {
 				failRes(&output.ErrInfo{
@@ -138,4 +147,54 @@ func removeCmd() *cobra.Command {
 	cmd.Flags().Bool("delete", false, "also delete the checkout directory (must be a git checkout)")
 	cmd.Flags().Bool("yes", false, "confirm deletion without prompting (with --delete)")
 	return cmd
+}
+
+func deleteError(err error) *output.ErrInfo {
+	return &output.ErrInfo{Code: output.CodeRepoDeleteFailed, Message: err.Error(), Hint: "run without --delete to keep files on disk"}
+}
+
+func checkDelete(cmd *cobra.Command, ws *workspace.Workspace, entry workspace.Repo) *output.ErrInfo {
+	if err := checkDeletePath(ws, entry); err != nil {
+		return deleteError(err)
+	}
+	dir := ws.AbsPath(entry)
+	if !gitrun.IsGitRepo(cmd.Context(), dir) {
+		return &output.ErrInfo{Code: output.CodeNotCloned, Message: fmt.Sprintf("%s is not a checkout root", filepath.ToSlash(dir))}
+	}
+	return verifyOrigin(cmd, ws, entry)
+}
+
+func checkDeletePath(ws *workspace.Workspace, entry workspace.Repo) error {
+	root, err := filepath.EvalSymlinks(ws.Root)
+	if err != nil {
+		return err
+	}
+	target, err := filepath.EvalSymlinks(ws.AbsPath(entry))
+	if err != nil {
+		return err
+	}
+	rel, err := filepath.Rel(root, target)
+	if err != nil || rel == "." || !filepath.IsLocal(rel) {
+		return fmt.Errorf("refusing to delete %s: expected a directory strictly inside the workspace", target)
+	}
+	matched := false
+	for _, other := range ws.Repos.Repos {
+		if other.Name == entry.Name {
+			matched = entry.Path == other.Path && entry.ResolvedURL == other.ResolvedURL
+			continue
+		}
+		path := ws.AbsPath(other)
+		if resolved, err := filepath.EvalSymlinks(path); err == nil {
+			path = resolved
+		} else if !os.IsNotExist(err) {
+			return err
+		}
+		if sub, err := filepath.Rel(target, path); err == nil && filepath.IsLocal(sub) {
+			return fmt.Errorf("refusing to delete %s: contains registered repo %q", target, other.Name)
+		}
+	}
+	if !matched {
+		return errors.New("manifest entry changed; retry the command")
+	}
+	return nil
 }

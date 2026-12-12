@@ -35,11 +35,19 @@ func refExists(ctx context.Context, dir, ref string) bool {
 }
 
 func isGitRepo(ctx context.Context, dir string) bool {
-	out, err := run(ctx, dir, "rev-parse", "--is-inside-work-tree")
-	return err == nil && strings.TrimSpace(out) == "true"
+	out, err := run(ctx, dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return false
+	}
+	root, err := os.Stat(strings.TrimRight(out, "\r\n"))
+	if err != nil {
+		return false
+	}
+	target, err := os.Stat(dir)
+	return err == nil && os.SameFile(root, target)
 }
 
-// IsGitRepo reports whether dir is inside a git work tree.
+// IsGitRepo reports whether dir is the root of a git work tree.
 func IsGitRepo(ctx context.Context, dir string) bool {
 	return isGitRepo(ctx, dir)
 }

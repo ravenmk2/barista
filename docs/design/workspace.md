@@ -33,7 +33,7 @@
   - clone 失败留下"已注册未检出"的合法状态，重跑自动续 clone
 - URL 等价比较统一走 `workspace.NormalizeURL`（去尾部 `/` 与 `.git`）
 - `repo list` 只读：按声明顺序列出清单条目，检出状态以 `<path>/.git` 存在性判定（不起子进程）
-- `repo remove`：经 `workspace.RemoveRepo` 注销条目（同一原子写契约）；默认保留检出；`--delete` 仅当目标是 git 检出才删目录；确认契约同 uninstall（TTY 询问 / 非 TTY CONFIRMATION_REQUIRED / `--yes`）
+- `repo remove`：经 `workspace.RemoveRepo` 注销条目（同一原子写契约）；默认保留检出；`--delete` 目标必须是工作区内的检出根，origin 与清单匹配，拒绝工作区根、越界路径和包含其他注册仓库的目录；确认契约同 uninstall（TTY 询问 / 非 TTY CONFIRMATION_REQUIRED / `--yes`）
 
 ## repos.json
 

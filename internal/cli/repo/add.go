@@ -78,12 +78,14 @@ func addCmd() *cobra.Command {
 				emit(cmd, ws, res)
 				return nil
 			}
-			if e := verifyOrigin(cmd, ws, entry); e != nil {
-				res.Status = output.StatusFailed
-				res.Error = e
-				emit(cmd, ws, res)
-				*exitCode = 1
-				return nil
+			if gitrun.IsGitRepo(cmd.Context(), ws.AbsPath(entry)) {
+				if e := verifyOrigin(cmd, ws, entry); e != nil {
+					res.Status = output.StatusFailed
+					res.Error = e
+					emit(cmd, ws, res)
+					*exitCode = 1
+					return nil
+				}
 			}
 			clone := gitrun.Clone(cmd.Context(), ws, entry)
 			res.Branch = clone.Branch
@@ -122,9 +124,6 @@ func nameFromURL(u string) string {
 
 func verifyOrigin(cmd *cobra.Command, ws *workspace.Workspace, entry workspace.Repo) *output.ErrInfo {
 	dir := ws.AbsPath(entry)
-	if !gitrun.IsGitRepo(cmd.Context(), dir) {
-		return nil
-	}
 	origin, err := gitrun.OriginURL(cmd.Context(), dir)
 	if err != nil {
 		return &output.ErrInfo{Code: output.CodeGitError, Message: fmt.Sprintf("cannot read origin of %s: %v", filepath.ToSlash(dir), err)}

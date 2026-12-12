@@ -116,7 +116,11 @@ func AddRepo(root, name, url, path string, labels []string) (repo Repo, appended
 // RemoveRepo drops the named entry from <root>/.barista/repos.json,
 // preserving unknown top-level keys and the raw bytes of remaining entries.
 // removed is false when no entry with that name exists.
-func RemoveRepo(root, name string) (repo Repo, removed bool, err error) {
+func RemoveRepo(root, name string) (Repo, bool, error) {
+	return RemoveRepoChecked(root, name, nil)
+}
+
+func RemoveRepoChecked(root, name string, before func(*Workspace) error) (repo Repo, removed bool, err error) {
 	p := filepath.Join(root, ".barista", "repos.json")
 	unlock, err := lockConfig(p)
 	if err != nil {
@@ -164,6 +168,15 @@ func RemoveRepo(root, name string) (repo Repo, removed bool, err error) {
 		return repo, false, &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot encode %s: %v", filepath.ToSlash(p), err)}
 	}
 	out = append(out, '\n')
+	if before != nil {
+		ws := &Workspace{Root: root}
+		if err := ws.loadRepos(); err != nil {
+			return repo, false, err
+		}
+		if err := before(ws); err != nil {
+			return repo, false, err
+		}
+	}
 	if err := writeFileAtomic(p, out); err != nil {
 		return repo, false, err
 	}
