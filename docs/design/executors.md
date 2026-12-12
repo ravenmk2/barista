@@ -6,6 +6,9 @@
 
 ## barista mvn
 
+Java、Maven 和 Gradle 读取 .java-version 时优先匹配已注册的精确版本。同版本优先使用工作区选定的名称，未命中精确版本时沿用发行版和主版本回退。Maven 自动查找 .mvn 止于最近的 Git 检出根，显式 MAVEN_BASEDIR 优先。
+
+
 - 用法：`barista mvn [flags] -- <mvn args>`，`--` 后参数原样透传；缺 `--` 直接给 goal 报 USAGE_ERROR（exit 2）
 - 环境组装是纯函数 `planExec`（plan.go，同包单测）
 - maven 安装解析链：`wrapper distributionUrl 版本 > workspace maven.default property > maven.json default`

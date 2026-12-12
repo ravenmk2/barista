@@ -433,13 +433,13 @@ func checkJavaVersionFile(ws *workspace.Workspace, repo workspace.Repo, jdkReg *
 	if err != nil {
 		return skipped(repo.Name, "workspace", check, "no .java-version")
 	}
-	major, distro, parsed := jdk.ParseJavaVersionFile(string(data))
-	if !parsed {
+	declaration := jdk.ReadJavaVersion(string(data), p)
+	if declaration.Major == 0 {
 		return failed(repo.Name, "workspace", check, output.CodeConfigError,
 			fmt.Sprintf("%s is not parseable", filepath.ToSlash(p)),
 			"write a version like 17 or temurin-17.0.13 into .java-version")
 	}
-	entry, spec := jdk.ResolveJavaVersionSpec(jdkReg, major, distro)
+	entry, spec := declaration.Resolve(jdkReg, ws.Props)
 	if entry == nil {
 		return failed(repo.Name, "workspace", check, output.CodeJDKNotFound,
 			fmt.Sprintf("jdk %q (from %s) is not registered", spec, filepath.ToSlash(p)),

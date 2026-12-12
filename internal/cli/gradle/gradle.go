@@ -30,6 +30,7 @@ func NewCmd(exit *int) *cobra.Command {
 		Annotations: map[string]string{doc.DetailKey: "Run Gradle in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
 			"Resolution (high to low): JDK: --jdk > .java-version file > repo properties[\"jdk\"] > workspace jdk > user gradle.json jdk > ambient.\n" +
 			"Gradle installation: gradle/wrapper/gradle-wrapper.properties version > workspace gradle.default > user gradle.json default.\n" +
+			"An exact .java-version match wins, with the workspace name breaking ties. Otherwise resolution falls back to the distro and major version.\n" +
 			"File detection can be disabled with the workspace property detect.files=false.\n" +
 			"init scripts: .barista/gradle/init.gradle and .barista/gradle/init.gradle.kts are injected as -I when present (skipped when you pass -I yourself).\n" +
 			"gradle.user.home: workspace property injected as --gradle-user-home (skipped when you pass it yourself).\n" +

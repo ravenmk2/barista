@@ -30,6 +30,7 @@ func NewCmd(exit *int) *cobra.Command {
 		Long:                  "Run java in the current directory with the workspace-resolved JDK. Arguments after \"--\" are passed through verbatim.",
 		Annotations: map[string]string{doc.DetailKey: "Run java in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
 			"Resolution (high to low): --jdk > .java-version file > repo properties[\"jdk\"] > workspace jdk > ambient PATH.\n" +
+			"An exact .java-version match wins, with the workspace name breaking ties. Otherwise resolution falls back to the distro and major version.\n" +
 			"File detection can be disabled with the workspace property detect.files=false.\n" +
 			"When a registered JDK is resolved, JAVA_HOME is set for the child process only."},
 		Example: `  barista java -- -version
@@ -108,9 +109,7 @@ func buildPlan(cmd *cobra.Command, jdkFlag string, passthrough []string) (*execP
 		in.ambientBin = bin
 	}
 	if detectFilesEnabled(in.props) {
-		if major, distro, file := detectJavaVersionFile(cwd, in.wsRoot); major > 0 {
-			in.javaVersionMajor, in.javaVersionDistro, in.javaVersionFile = major, distro, file
-		}
+		in.javaVersion = jdk.DetectJavaVersionFile(cwd, in.wsRoot)
 	}
 	return planExec(in)
 }
@@ -120,28 +119,6 @@ func detectFilesEnabled(props workspace.Properties) bool {
 		return v
 	}
 	return true
-}
-
-func detectJavaVersionFile(cwd, wsRoot string) (int, string, string) {
-	boundary := wsRoot
-	if gitRoot, ok := workspace.FindGitRoot(cwd, wsRoot); ok {
-		boundary = gitRoot
-	} else if wsRoot == "" {
-		boundary = cwd
-	}
-	path, ok := workspace.FindUpward(cwd, boundary, ".java-version")
-	if !ok {
-		return 0, "", ""
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return 0, "", ""
-	}
-	major, distro, ok := jdk.ParseJavaVersionFile(string(data))
-	if !ok {
-		return 0, "", ""
-	}
-	return major, distro, path
 }
 
 func runPlan(cmd *cobra.Command, plan *execPlan) {

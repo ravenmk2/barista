@@ -35,6 +35,23 @@ func TestWrapperVersion(t *testing.T) {
 		}
 	})
 
+	t.Run("stop at nested checkout", func(t *testing.T) {
+		t.Setenv("MAVEN_BASEDIR", "")
+		root := t.TempDir()
+		writeWrapper(t, root, "distributionUrl=https://example.com/apache-maven-4.0.0-bin.zip")
+		nested := filepath.Join(root, "repo")
+		if err := os.MkdirAll(filepath.Join(nested, ".git"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, ok := wrapperVersion(nested, nil); ok {
+			t.Fatal("inherited parent wrapper")
+		}
+		t.Setenv("MAVEN_BASEDIR", root)
+		if _, _, ok := wrapperVersion(nested, nil); !ok {
+			t.Fatal("explicit basedir ignored")
+		}
+	})
+
 	t.Run("no properties file", func(t *testing.T) {
 		root := t.TempDir()
 		t.Setenv("MAVEN_BASEDIR", root)

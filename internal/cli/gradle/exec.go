@@ -94,9 +94,7 @@ func buildPlan(cmd *cobra.Command, jdkFlag string, passthrough []string) (*execP
 	}
 	in.jdkReg = jdkReg
 	if detectFilesEnabled(in.props) {
-		if major, distro, file := detectJavaVersionFile(cwd, in.wsRoot); major > 0 {
-			in.javaVersionMajor, in.javaVersionDistro, in.javaVersionFile = major, distro, file
-		}
+		in.javaVersion = jdk.DetectJavaVersionFile(cwd, in.wsRoot)
 		if v, f, ok := wrapperVersion(cwd, in.wsRoot); ok {
 			in.wrapperVersion, in.wrapperFile = v, f
 		}
@@ -109,28 +107,6 @@ func detectFilesEnabled(props workspace.Properties) bool {
 		return v
 	}
 	return true
-}
-
-func detectJavaVersionFile(cwd, wsRoot string) (int, string, string) {
-	boundary := wsRoot
-	if gitRoot, ok := workspace.FindGitRoot(cwd, wsRoot); ok {
-		boundary = gitRoot
-	} else if wsRoot == "" {
-		boundary = cwd
-	}
-	path, ok := workspace.FindUpward(cwd, boundary, ".java-version")
-	if !ok {
-		return 0, "", ""
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return 0, "", ""
-	}
-	major, distro, ok := jdk.ParseJavaVersionFile(string(data))
-	if !ok {
-		return 0, "", ""
-	}
-	return major, distro, path
 }
 
 func runPlan(cmd *cobra.Command, plan *execPlan) {

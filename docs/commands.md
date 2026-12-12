@@ -321,6 +321,9 @@ barista maven config
 
 ## mvn — 工作区感知的 Maven 执行器
 
+Java、Maven 和 Gradle 读取 .java-version 时优先匹配已注册的精确版本。同版本优先使用工作区选定的名称，未命中精确版本时沿用发行版和主版本回退。Maven 自动查找 .mvn 止于最近的 Git 检出根，显式 MAVEN_BASEDIR 优先。
+
+
 在当前目录运行 Maven，`--` 之后的参数原样透传。
 
 ```txt

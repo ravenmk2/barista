@@ -1,6 +1,10 @@
 package jdk
 
-import "testing"
+import (
+	"testing"
+
+	"barista/internal/workspace"
+)
 
 func TestParseJavaVersionFile(t *testing.T) {
 	cases := []struct {
@@ -60,5 +64,22 @@ func TestResolveJavaVersionSpec(t *testing.T) {
 	e, spec = ResolveJavaVersionSpec(reg, 21, "")
 	if e != nil || spec != "21" {
 		t.Errorf("unresolvable major: got (%v, %q)", e, spec)
+	}
+}
+
+func TestJavaVersionSelection(t *testing.T) {
+	reg := &Registry{JDKs: []Entry{
+		{Name: "other", Major: 17, Version: "17.0.9"},
+		{Name: "chosen", Major: 17, Version: "17.0.9"},
+		{Name: "latest", Major: 17, Version: "17.0.11"},
+	}}
+	for _, tc := range []struct{ content, preferred, want string }{
+		{"17.0.9", "chosen", "chosen"}, {"17.0.9", "latest", "other"}, {"17.0.8", "chosen", "latest"}, {"17", "chosen", "latest"},
+	} {
+		v := ReadJavaVersion(tc.content, ".java-version")
+		e, _ := v.Resolve(reg, workspace.Properties{"jdk": tc.preferred})
+		if e == nil || e.Name != tc.want {
+			t.Errorf("%+v: got %+v", tc, e)
+		}
 	}
 }

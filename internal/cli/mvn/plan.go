@@ -13,21 +13,19 @@ import (
 )
 
 type planInput struct {
-	cwd               string
-	goos              string
-	jdkFlag           string
-	launchFlag        string
-	passthrough       []string
-	wsRoot            string
-	repos             []workspace.Repo
-	props             workspace.Properties
-	mavenReg          *maven.Registry
-	jdkReg            *jdk.Registry
-	javaVersionMajor  int
-	javaVersionDistro string
-	javaVersionFile   string
-	wrapperVersion    string
-	wrapperFile       string
+	cwd            string
+	goos           string
+	jdkFlag        string
+	launchFlag     string
+	passthrough    []string
+	wsRoot         string
+	repos          []workspace.Repo
+	props          workspace.Properties
+	mavenReg       *maven.Registry
+	jdkReg         *jdk.Registry
+	javaVersion    jdk.JavaVersion
+	wrapperVersion string
+	wrapperFile    string
 }
 
 type execPlan struct {
@@ -97,7 +95,7 @@ func planExec(in planInput) (*execPlan, *output.ErrInfo) {
 		p.jdkSpec = spec
 		p.jdkSrc = jdkSrc
 		if jdkSrc == "java-version" {
-			p.jdkFile = in.javaVersionFile
+			p.jdkFile = in.javaVersion.File
 		}
 		p.jdkName = jdkEntry.Name
 		p.jdkVersion = jdkEntry.Version
@@ -185,8 +183,8 @@ func resolveMaven(in planInput) (*maven.Entry, string, *output.ErrInfo) {
 
 func resolveJdk(in planInput, repo *workspace.Repo) (*jdk.Entry, string, string, *output.ErrInfo) {
 	spec, src := in.jdkFlag, "flag"
-	if spec == "" && in.javaVersionMajor > 0 {
-		entry, vSpec := jdk.ResolveJavaVersionSpec(in.jdkReg, in.javaVersionMajor, in.javaVersionDistro)
+	if spec == "" && in.javaVersion.Major > 0 {
+		entry, vSpec := in.javaVersion.Resolve(in.jdkReg, in.props)
 		if entry == nil {
 			return nil, "", "", &output.ErrInfo{
 				Code:    output.CodeJDKNotFound,

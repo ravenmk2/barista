@@ -31,7 +31,9 @@ func NewCmd(exit *int) *cobra.Command {
 		Long:                  "Run Maven in the current directory with the workspace-resolved JDK, settings.xml and local repository. Arguments after \"--\" are passed through verbatim.",
 		Annotations: map[string]string{doc.DetailKey: "Run Maven in the current directory. Arguments after \"--\" are passed through verbatim.\n" +
 			"Resolution (high to low): JDK: --jdk > .java-version file > repo properties[\"jdk\"] > workspace jdk > user maven.json jdk > ambient.\n" +
+			"Wrapper discovery stops at the checkout root unless MAVEN_BASEDIR is set.\n" +
 			"Maven installation: .mvn/wrapper/maven-wrapper.properties version > workspace maven.default > user maven.json default.\n" +
+			"An exact .java-version match wins, with the workspace name breaking ties. Otherwise resolution falls back to the distro and major version.\n" +
 			"File detection can be disabled with the workspace property detect.files=false.\n" +
 			"settings.xml: .barista/maven/settings.xml is injected as -s when present (skipped when you pass -s yourself); a sibling settings-security.xml is injected as -Dsettings.security.\n" +
 			"maven.repo.local: workspace property injected as -Dmaven.repo.local (skipped when you pass it yourself).\n" +
@@ -123,9 +125,7 @@ func buildPlan(cmd *cobra.Command, jdkFlag, launchFlag string, passthrough []str
 	}
 	in.jdkReg = jdkReg
 	if detectFilesEnabled(in.props) {
-		if major, distro, file := detectJavaVersionFile(cwd, in.wsRoot); major > 0 {
-			in.javaVersionMajor, in.javaVersionDistro, in.javaVersionFile = major, distro, file
-		}
+		in.javaVersion = jdk.DetectJavaVersionFile(cwd, in.wsRoot)
 		if v, f, ok := wrapperVersion(cwd, passthrough); ok {
 			in.wrapperVersion, in.wrapperFile = v, f
 		}
@@ -138,28 +138,6 @@ func detectFilesEnabled(props workspace.Properties) bool {
 		return v
 	}
 	return true
-}
-
-func detectJavaVersionFile(cwd, wsRoot string) (int, string, string) {
-	boundary := wsRoot
-	if gitRoot, ok := workspace.FindGitRoot(cwd, wsRoot); ok {
-		boundary = gitRoot
-	} else if wsRoot == "" {
-		boundary = cwd
-	}
-	path, ok := workspace.FindUpward(cwd, boundary, ".java-version")
-	if !ok {
-		return 0, "", ""
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return 0, "", ""
-	}
-	major, distro, ok := jdk.ParseJavaVersionFile(string(data))
-	if !ok {
-		return 0, "", ""
-	}
-	return major, distro, path
 }
 
 func runPlan(cmd *cobra.Command, plan *execPlan) {

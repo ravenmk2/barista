@@ -380,9 +380,9 @@ func TestPlanNestedRepoWins(t *testing.T) {
 
 func TestPlanJavaVersionLevel(t *testing.T) {
 	withFile := func(in planInput, distro string) planInput {
-		in.javaVersionMajor = 17
-		in.javaVersionDistro = distro
-		in.javaVersionFile = filepath.Join(in.wsRoot, "repos", "app", ".java-version")
+		in.javaVersion.Major = 17
+		in.javaVersion.Distro = distro
+		in.javaVersion.File = filepath.Join(in.wsRoot, "repos", "app", ".java-version")
 		return in
 	}
 
@@ -436,8 +436,8 @@ func TestPlanJavaVersionLevel(t *testing.T) {
 
 	t.Run("unresolvable fails loudly with file source", func(t *testing.T) {
 		in := wsInput(t)
-		in.javaVersionMajor = 21
-		in.javaVersionFile = filepath.Join(in.wsRoot, ".java-version")
+		in.javaVersion.Major = 21
+		in.javaVersion.File = filepath.Join(in.wsRoot, ".java-version")
 		_, e := planExec(in)
 		if e == nil || e.Code != output.CodeJDKNotFound {
 			t.Fatalf("want JDK_NOT_FOUND, got %+v", e)
@@ -519,19 +519,20 @@ func TestDetectJavaVersionFile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	major, distro, got := detectJavaVersionFile(deep, root)
+	v := jdk.DetectJavaVersionFile(deep, root)
+	major, distro, got := v.Major, v.Distro, v.File
 	if major != 17 || distro != "temurin" || got != file {
 		t.Errorf("got (%d, %q, %q), want (17, temurin, %q)", major, distro, got, file)
 	}
 
-	if major, _, _ := detectJavaVersionFile(root, root); major != 0 {
+	if major := jdk.DetectJavaVersionFile(root, root).Major; major != 0 {
 		t.Error("file above boundary must not be detected")
 	}
 
 	if err := os.WriteFile(file, []byte("garbage"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if major, _, _ := detectJavaVersionFile(deep, root); major != 0 {
+	if major := jdk.DetectJavaVersionFile(deep, root).Major; major != 0 {
 		t.Error("unparseable file must be treated as absent")
 	}
 }

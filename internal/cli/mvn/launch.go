@@ -102,6 +102,10 @@ func javaExeName(goos string) string {
 }
 
 func findBasedir(cwd string, args []string) string {
+	return searchBasedir(cwd, args, false)
+}
+
+func searchBasedir(cwd string, args []string, stopAtCheckout bool) string {
 	if v := os.Getenv("MAVEN_BASEDIR"); v != "" {
 		return v
 	}
@@ -127,6 +131,11 @@ func findBasedir(cwd string, args []string) string {
 	for {
 		if dirExists(filepath.Join(d, ".mvn")) {
 			return d
+		}
+		if stopAtCheckout {
+			if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
+				return dir
+			}
 		}
 		parent := filepath.Dir(d)
 		if parent == d {

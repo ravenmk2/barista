@@ -10,18 +10,16 @@ import (
 )
 
 type planInput struct {
-	cwd               string
-	goos              string
-	jdkFlag           string
-	passthrough       []string
-	ambientBin        string
-	wsRoot            string
-	repos             []workspace.Repo
-	props             workspace.Properties
-	jdkReg            *jdk.Registry
-	javaVersionMajor  int
-	javaVersionDistro string
-	javaVersionFile   string
+	cwd         string
+	goos        string
+	jdkFlag     string
+	passthrough []string
+	ambientBin  string
+	wsRoot      string
+	repos       []workspace.Repo
+	props       workspace.Properties
+	jdkReg      *jdk.Registry
+	javaVersion jdk.JavaVersion
 }
 
 type execPlan struct {
@@ -52,17 +50,18 @@ func planExec(in planInput) (*execPlan, *output.ErrInfo) {
 		p.repoPath = repo.Path
 	}
 
+	var entry *jdk.Entry
 	spec, src := in.jdkFlag, "flag"
-	if spec == "" && in.javaVersionMajor > 0 {
-		entry, vSpec := jdk.ResolveJavaVersionSpec(in.jdkReg, in.javaVersionMajor, in.javaVersionDistro)
+	if spec == "" && in.javaVersion.Major > 0 {
+		entry, spec = in.javaVersion.Resolve(in.jdkReg, in.props)
 		if entry == nil {
 			return nil, &output.ErrInfo{
 				Code:    output.CodeJDKNotFound,
-				Message: fmt.Sprintf("jdk %q (from .java-version) is not registered", vSpec),
+				Message: fmt.Sprintf("jdk %q (from .java-version) is not registered", spec),
 				Hint:    "run: barista jdk list",
 			}
 		}
-		spec, src = vSpec, "java-version"
+		src = "java-version"
 	}
 	if spec == "" && repo != nil {
 		if v, ok := repo.Property("jdk"); ok && v != "" {
@@ -88,19 +87,22 @@ func planExec(in planInput) (*execPlan, *output.ErrInfo) {
 		return p, nil
 	}
 
-	entry, _, e := in.jdkReg.Resolve(spec)
-	if e != nil {
-		return nil, &output.ErrInfo{
-			Code:    output.CodeJDKNotFound,
-			Message: fmt.Sprintf("jdk %q (from %s) is not registered", spec, src),
-			Hint:    "run: barista jdk list",
+	if entry == nil {
+		var e *output.ErrInfo
+		entry, _, e = in.jdkReg.Resolve(spec)
+		if e != nil {
+			return nil, &output.ErrInfo{
+				Code:    output.CodeJDKNotFound,
+				Message: fmt.Sprintf("jdk %q (from %s) is not registered", spec, src),
+				Hint:    "run: barista jdk list",
+			}
 		}
 	}
 	p.javaHome = entry.Path
 	p.jdkSpec = spec
 	p.jdkSrc = src
 	if src == "java-version" {
-		p.jdkFile = in.javaVersionFile
+		p.jdkFile = in.javaVersion.File
 	}
 	p.jdkName = entry.Name
 	p.jdkVersion = entry.Version
