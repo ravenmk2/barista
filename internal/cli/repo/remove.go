@@ -184,12 +184,11 @@ func checkDeletePath(ws *workspace.Workspace, entry workspace.Repo) error {
 			continue
 		}
 		path := ws.AbsPath(other)
-		if resolved, err := filepath.EvalSymlinks(path); err == nil {
-			path = resolved
-		} else if !os.IsNotExist(err) {
+		resolved, err := filepath.EvalSymlinks(path)
+		if err != nil && !os.IsNotExist(err) {
 			return err
 		}
-		if sub, err := filepath.Rel(target, path); err == nil && filepath.IsLocal(sub) {
+		if containsPath(ws.AbsPath(entry), path) || containsPath(target, resolved) {
 			return fmt.Errorf("refusing to delete %s: contains registered repo %q", target, other.Name)
 		}
 	}
@@ -197,4 +196,9 @@ func checkDeletePath(ws *workspace.Workspace, entry workspace.Repo) error {
 		return errors.New("manifest entry changed; retry the command")
 	}
 	return nil
+}
+
+func containsPath(parent, child string) bool {
+	sub, err := filepath.Rel(parent, child)
+	return err == nil && filepath.IsLocal(sub)
 }

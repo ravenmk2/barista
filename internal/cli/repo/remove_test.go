@@ -28,3 +28,28 @@ func TestCheckDeletePath(t *testing.T) {
 		}
 	}
 }
+
+func TestCheckDeleteLinks(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(root, "link")); err != nil {
+		t.Skip(err)
+	}
+	entry := workspace.Repo{Name: "app", Path: "link"}
+	ws := &workspace.Workspace{Root: root, Repos: &workspace.ReposFile{Repos: []workspace.Repo{entry}}}
+	if err := checkDeletePath(ws, entry); err == nil {
+		t.Fatal("allowed out-of-workspace link")
+	}
+	sub := filepath.Join(root, "sub")
+	if err := os.Mkdir(sub, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(sub, "link")); err != nil {
+		t.Fatal(err)
+	}
+	entry.Path = "sub"
+	ws.Repos.Repos = []workspace.Repo{entry, {Name: "nested", Path: "sub/link"}}
+	if err := checkDeletePath(ws, entry); err == nil {
+		t.Fatal("allowed removal of nested link")
+	}
+}
