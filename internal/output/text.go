@@ -230,6 +230,8 @@ func statusDetail(p styler, res Result) string {
 	ab := func(label string, v int) string { return num(label, v, p.Yellow) }
 	if !tracked {
 		branch += "*"
+	}
+	if !tracked || res.Detail["aheadKnown"] == false {
 		ab = func(label string, _ int) string { return p.Dim(label + "=-") }
 	}
 	return strings.Join([]string{

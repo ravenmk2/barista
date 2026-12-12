@@ -16,6 +16,7 @@ const (
 	CodeRepoDeleteFailed        = "REPO_DELETE_FAILED"
 	CodeNotCloned               = "NOT_CLONED"
 	CodeDirtyWorktree           = "DIRTY_WORKTREE"
+	CodeUpstreamMissing         = "UPSTREAM_MISSING"
 	CodeNothingToPush           = "NOTHING_TO_PUSH"
 	CodeDefaultBranchUnresolved = "DEFAULT_BRANCH_UNRESOLVED"
 	CodeGitError                = "GIT_ERROR"

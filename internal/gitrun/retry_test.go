@@ -4,6 +4,8 @@ import "testing"
 
 func TestIsPermanentGitError(t *testing.T) {
 	permanent := []string{
+		"error: cannot pull with rebase: You have unstaged changes.",
+		"error: cannot pull with rebase: Your index contains uncommitted changes.",
 		"fatal: Authentication failed for 'https://git.example.com/r.git/'",
 		"git@git.yyide.com: Permission denied (publickey).",
 		"fatal: could not read Username for 'https://x': terminal prompts disabled",

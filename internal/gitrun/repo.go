@@ -20,13 +20,18 @@ type RepoStatus struct {
 	Modified    int
 	Untracked   int
 	HasUpstream bool
+	AheadKnown  bool
 }
 
 func parseStatus(ctx context.Context, dir string) (RepoStatus, error) {
-	out, err := run(ctx, dir, "status", "--porcelain=v2", "--branch")
+	out, err := run(ctx, dir, "status", "--porcelain=v2", "--branch", "--ahead-behind")
 	if err != nil {
 		return RepoStatus{}, err
 	}
+	return parsePorcelain(out), nil
+}
+
+func parsePorcelain(out string) RepoStatus {
 	var s RepoStatus
 	for _, line := range strings.Split(out, "\n") {
 		switch {
@@ -35,7 +40,8 @@ func parseStatus(ctx context.Context, dir string) (RepoStatus, error) {
 		case strings.HasPrefix(line, "# branch.upstream "):
 			s.HasUpstream = true
 		case strings.HasPrefix(line, "# branch.ab "):
-			_, _ = fmt.Sscanf(strings.TrimPrefix(line, "# branch.ab "), "+%d -%d", &s.Ahead, &s.Behind)
+			n, err := fmt.Sscanf(strings.TrimPrefix(line, "# branch.ab "), "+%d -%d", &s.Ahead, &s.Behind)
+			s.AheadKnown = err == nil && n == 2
 		case strings.HasPrefix(line, "? "):
 			s.Untracked++
 		case len(line) >= 4 && (line[0] == '1' || line[0] == '2' || line[0] == 'u') && line[1] == ' ':
@@ -48,7 +54,7 @@ func parseStatus(ctx context.Context, dir string) (RepoStatus, error) {
 			}
 		}
 	}
-	return s, nil
+	return s
 }
 
 func newResult(repo workspace.Repo, action string) output.Result {
@@ -75,9 +81,9 @@ func skip(res *output.Result, code, message string) output.Result {
 	return *res
 }
 
-func Clone(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo) output.Result {
+func Clone(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo) (res output.Result) {
 	start := time.Now()
-	res := newResult(repo, "clone")
+	res = newResult(repo, "clone")
 	defer finish(&res, start)
 	dir := ws.AbsPath(repo)
 	if isGitRepo(ctx, dir) {
@@ -93,9 +99,9 @@ func Clone(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo) ou
 	return res
 }
 
-func Status(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo) output.Result {
+func Status(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo) (res output.Result) {
 	start := time.Now()
-	res := newResult(repo, "status")
+	res = newResult(repo, "status")
 	defer finish(&res, start)
 	dir := ws.AbsPath(repo)
 	if !isGitRepo(ctx, dir) {
@@ -108,20 +114,21 @@ func Status(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo) o
 	res.Status = output.StatusOK
 	res.Branch = st.Branch
 	res.Detail = map[string]any{
-		"ahead":     st.Ahead,
-		"behind":    st.Behind,
-		"staged":    st.Staged,
-		"modified":  st.Modified,
-		"untracked": st.Untracked,
-		"changed":   st.Staged+st.Modified+st.Untracked > 0,
-		"tracked":   st.HasUpstream,
+		"ahead":      st.Ahead,
+		"behind":     st.Behind,
+		"staged":     st.Staged,
+		"modified":   st.Modified,
+		"untracked":  st.Untracked,
+		"changed":    st.Staged+st.Modified+st.Untracked > 0,
+		"tracked":    st.HasUpstream,
+		"aheadKnown": st.AheadKnown,
 	}
 	return res
 }
 
-func Checkout(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, branch string) output.Result {
+func Checkout(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, branch string) (res output.Result) {
 	start := time.Now()
-	res := newResult(repo, "checkout")
+	res = newResult(repo, "checkout")
 	defer finish(&res, start)
 	dir := ws.AbsPath(repo)
 	if !isGitRepo(ctx, dir) {
@@ -178,9 +185,9 @@ func Checkout(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo,
 	return res
 }
 
-func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, prune bool, retries int) output.Result {
+func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, prune *bool, retries int) (res output.Result) {
 	start := time.Now()
-	res := newResult(repo, "fetch")
+	res = newResult(repo, "fetch")
 	defer finish(&res, start)
 	dir := ws.AbsPath(repo)
 	if !isGitRepo(ctx, dir) {
@@ -190,13 +197,13 @@ func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, pr
 	if err != nil {
 		return fail(&res, output.CodeGitError, err)
 	}
-	args := []string{"fetch"}
-	if prune {
-		args = append(args, "--prune")
-	}
+	args := gitBoolArgs("fetch", "prune", prune)
 	_, attempts, err := runWithRetry(ctx, dir, retries, args...)
+	res.Detail = map[string]any{"prune": prune != nil && *prune, "attempts": attempts}
+	if prune == nil {
+		res.Detail["inheritGitConfig"] = true
+	}
 	if err != nil {
-		res.Detail = map[string]any{"prune": prune, "attempts": attempts}
 		return fail(&res, output.CodeGitError, errors.New(err.Error()+retry.AttemptsNote(attempts)))
 	}
 	after, err := remoteRefs(ctx, dir)
@@ -214,13 +221,14 @@ func Fetch(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, pr
 	}
 	res.Status = output.StatusOK
 	res.Branch = currentBranch(ctx, dir)
-	res.Detail = map[string]any{"prune": prune, "updated": len(updates) > 0, "updates": updates, "attempts": attempts}
+	res.Detail["updated"] = len(updates) > 0
+	res.Detail["updates"] = updates
 	return res
 }
 
-func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, rebase bool, retries int) output.Result {
+func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, rebase *bool, retries int) (res output.Result) {
 	start := time.Now()
-	res := newResult(repo, "pull")
+	res = newResult(repo, "pull")
 	defer finish(&res, start)
 	dir := ws.AbsPath(repo)
 	if !isGitRepo(ctx, dir) {
@@ -230,13 +238,13 @@ func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, reb
 	if err != nil {
 		return fail(&res, output.CodeGitError, err)
 	}
-	args := []string{"pull"}
-	if rebase {
-		args = append(args, "--rebase")
-	}
+	args := gitBoolArgs("pull", "rebase", rebase)
 	_, attempts, err := runWithRetry(ctx, dir, retries, args...)
+	res.Detail = map[string]any{"rebase": rebase != nil && *rebase, "attempts": attempts}
+	if rebase == nil {
+		res.Detail["inheritGitConfig"] = true
+	}
 	if err != nil {
-		res.Detail = map[string]any{"rebase": rebase, "attempts": attempts}
 		return fail(&res, output.CodeGitError, errors.New(err.Error()+retry.AttemptsNote(attempts)))
 	}
 	newHEAD, err := headOID(ctx, dir)
@@ -255,19 +263,15 @@ func Pull(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, reb
 	}
 	res.Status = output.StatusOK
 	res.Branch = currentBranch(ctx, dir)
-	res.Detail = map[string]any{
-		"rebase":     rebase,
-		"updated":    newHEAD != oldHEAD,
-		"commits":    commits,
-		"commitList": commitList,
-		"attempts":   attempts,
-	}
+	res.Detail["updated"] = newHEAD != oldHEAD
+	res.Detail["commits"] = commits
+	res.Detail["commitList"] = commitList
 	return res
 }
 
-func Push(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, tags bool) output.Result {
+func Push(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, tags, allowMissing bool) (res output.Result) {
 	start := time.Now()
-	res := newResult(repo, "push")
+	res = newResult(repo, "push")
 	defer finish(&res, start)
 	dir := ws.AbsPath(repo)
 	if !isGitRepo(ctx, dir) {
@@ -287,14 +291,23 @@ func Push(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, tag
 		return fail(&res, output.CodeGitError, err)
 	}
 	res.Branch = st.Branch
-	if st.HasUpstream && st.Ahead == 0 {
+	if st.HasUpstream && !st.AheadKnown && !allowMissing {
+		res.Status = output.StatusFailed
+		res.Error = &output.ErrInfo{Code: output.CodeUpstreamMissing, Message: "configured upstream is missing locally", Hint: "fetch to refresh tracking refs, or pass --allow-missing-upstream to run git push"}
+		return res
+	}
+	if st.HasUpstream && st.AheadKnown && st.Ahead == 0 {
 		return skip(&res, output.CodeNothingToPush, "no commits ahead of upstream")
 	}
 	if st.HasUpstream {
 		if _, err := run(ctx, dir, "push"); err != nil {
 			return fail(&res, output.CodeGitError, err)
 		}
-		res.Detail = map[string]any{"ahead": st.Ahead}
+		if st.AheadKnown {
+			res.Detail = map[string]any{"ahead": st.Ahead}
+		} else {
+			res.Detail = map[string]any{"missingUpstream": true}
+		}
 	} else {
 		if _, err := run(ctx, dir, "push", "-u", "origin", st.Branch); err != nil {
 			return fail(&res, output.CodeGitError, err)
@@ -303,4 +316,15 @@ func Push(ctx context.Context, ws *workspace.Workspace, repo workspace.Repo, tag
 	}
 	res.Status = output.StatusOK
 	return res
+}
+
+func gitBoolArgs(action, name string, value *bool) []string {
+	args := []string{action}
+	if value == nil {
+		return args
+	}
+	if !*value {
+		name = "no-" + name
+	}
+	return append(args, "--"+name)
 }

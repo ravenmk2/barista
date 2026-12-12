@@ -9,6 +9,8 @@ git 域：exec 封装、单仓库操作（含 Clone）、默认分支解析。
 ## 行为规则
 
 - 默认分支解析链（`internal/gitrun/branch.go`）：repo → top → origin-head → probe(main / master / trunk)，**逐级回退**——候选分支在该仓库无真实 ref 时落到下一级，而不是失败；全落空才报 DEFAULT_BRANCH_UNRESOLVED
+- 批处理只操作检出根，普通子目录不会借用上级仓库。fetch 和 pull 显式 false 传入 --no-prune 或 --no-rebase，flag 与工作区偏好均缺省时沿用 Git 配置。空仓库首次 pull 按完整新历史统计提交。
+- status 的 detail.aheadKnown 表示能否比较上游。push 遇已配置但本地跟踪引用缺失时报 UPSTREAM_MISSING（exit 1），先 fetch 刷新或传 --allow-missing-upstream 允许普通推送，可能重建分支。没有配置上游时仍自动建立跟踪，--tags 行为不变。
 - checkout 分支解析：本地已有该分支直接 checkout；远端有同名分支时 `checkout --track origin/<branch>` 建本地跟踪分支；都没有才 `--no-track` 新建（否则 push.default=simple 推不上去）；push 在无 upstream 时自动 `-u origin <branch>`
 - status 不静默联网，ahead / behind 基于本地缓存的远端引用
 - fetch 报告更新靠 `git fetch` 前后 `for-each-ref refs/remotes` 快照 diff（不解析 git 人读输出），`kind: update` 的 ref 用 `rev-list --count OLD..NEW` 补提交数，new / delete 不计数；detail 键：`prune`、`updated`、`updates[]`

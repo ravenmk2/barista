@@ -127,12 +127,14 @@ barista init --repo-base-url git@github.com:org/ --scan
 | `clone`             | 克隆缺失的仓库（已存在则 skipped `REPO_EXISTS`） | —          |
 | `fetch`             | 批量 fetch，报告各仓库远端 ref 更新情况    | `--prune` `--retries`  |
 | `pull`              | 批量 pull，报告各仓库合入的新提交数        | `--rebase` `--retries` |
-| `push`              | 批量 push                                  | `--tags`   |
+| `push`              | 批量 push                                  | `--tags` `--allow-missing-upstream` |
 | `checkout <branch>` | 切换或创建分支                             | —          |
 
 ### 要点
 
 - `--prune` / `--rebase` 未显式给出时回退 properties.json 的 `git.fetch.prune` / `git.pull.rebase`
+- 批处理只操作检出根。显式 false 覆盖 Git 配置，flag 与工作区偏好均缺省时继承 Git 配置（detail.inheritGitConfig=true，prune/rebase 布尔值仅记录 Barista 参数）。空仓库首次 pull 统计完整新历史。
+- status 的 detail.aheadKnown 表示能否比较上游。push 遇已配置但本地跟踪引用缺失时报 UPSTREAM_MISSING（exit 1），先 fetch 刷新或用 --allow-missing-upstream 允许普通推送，可能重建分支。没有配置上游时仍自动建立跟踪，--tags 行为不变。
 - checkout 三分支：本地分支已存在 → 切换；`origin/<branch>` 存在 → `checkout --track`；都没有 → 从默认分支创建（`--no-track`）
 - checkout 遇未提交变更（staged/modified）报 skipped `DIRTY_WORKTREE`
 - text 输出中 repo 名按本批最长名动态对齐（上限 40 字符，超长截断为 `…`）；分支按类别着色：`main`/`master`/`trunk` 绿、`develop`/`dev` 蓝、`release/**` 青、`feature/**` 黄、`hotfix/**`/`fix/**`/`bugfix/**` 品红，其余不着色（`origin/` 前缀不影响分类）

@@ -2,6 +2,9 @@ package gitrun
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -22,6 +25,15 @@ var permanentGitErrorPatterns = []string{
 	"the requested url returned error: 401",
 	"the requested url returned error: 403",
 	"the requested url returned error: 404",
+	"unstaged changes",
+	"index contains uncommitted changes",
+	"please commit or stash",
+	"cannot rebase:",
+	"rebase-merge directory",
+	"rebase-apply directory",
+	"need to specify how to reconcile divergent branches",
+	"not currently on a branch",
+	"no such ref was fetched",
 	"merge conflict",
 	"conflict (",
 	"fix conflicts",
@@ -62,11 +74,32 @@ func isPermanentGitError(msg string) bool {
 func runWithRetry(ctx context.Context, dir string, retries int, args ...string) (string, int, error) {
 	var out string
 	attempts, err := retry.Do(ctx, retries, time.Second, func(err error) bool {
-		return !isPermanentGitError(err.Error())
+		if isPermanentGitError(err.Error()) {
+			return false
+		}
+		return args[0] != "pull" || !pullInProgress(ctx, dir)
 	}, func() error {
 		var runErr error
 		out, runErr = run(ctx, dir, args...)
+		if runErr != nil && strings.TrimSpace(out) != "" && isPermanentGitError(out) {
+			runErr = fmt.Errorf("%s: %w", strings.TrimSpace(out), runErr)
+		}
 		return runErr
 	})
 	return out, attempts, err
+}
+
+func pullInProgress(ctx context.Context, dir string) bool {
+	paths, err := run(ctx, dir, "rev-parse", "--path-format=absolute", "--git-path", "MERGE_HEAD", "--git-path", "rebase-merge", "--git-path", "rebase-apply")
+	if err != nil {
+		return false
+	}
+	for path := range strings.SplitSeq(strings.TrimSpace(paths), "\n") {
+		if filepath.IsAbs(path) {
+			if _, err := os.Stat(path); err == nil {
+				return true
+			}
+		}
+	}
+	return false
 }

@@ -49,15 +49,28 @@ func diffRemoteRefs(before, after map[string]string) []output.RefUpdate {
 }
 
 func headOID(ctx context.Context, dir string) (string, error) {
-	out, err := run(ctx, dir, "rev-parse", "HEAD")
+	out, err := run(ctx, dir, "rev-parse", "--verify", "HEAD")
 	if err != nil {
+		if _, symErr := run(ctx, dir, "symbolic-ref", "--quiet", "HEAD"); symErr == nil {
+			status, statusErr := run(ctx, dir, "status", "--porcelain=v2", "--branch", "-uno")
+			if statusErr == nil && strings.HasPrefix(status, "# branch.oid (initial)") {
+				return "", nil
+			}
+		}
 		return "", err
 	}
 	return strings.TrimSpace(out), nil
 }
 
+func commitRange(oldOID, newOID string) string {
+	if oldOID == "" {
+		return newOID
+	}
+	return oldOID + ".." + newOID
+}
+
 func countCommits(ctx context.Context, dir, oldOID, newOID string) (int, error) {
-	out, err := run(ctx, dir, "rev-list", "--count", oldOID+".."+newOID)
+	out, err := run(ctx, dir, "rev-list", "--count", commitRange(oldOID, newOID))
 	if err != nil {
 		return 0, err
 	}
@@ -65,7 +78,7 @@ func countCommits(ctx context.Context, dir, oldOID, newOID string) (int, error) 
 }
 
 func commitSubjects(ctx context.Context, dir, oldOID, newOID string) ([]string, error) {
-	out, err := run(ctx, dir, "log", "--format=%h %s", "--max-count="+strconv.Itoa(maxCommitList), oldOID+".."+newOID)
+	out, err := run(ctx, dir, "log", "--format=%h %s", "--max-count="+strconv.Itoa(maxCommitList), commitRange(oldOID, newOID))
 	if err != nil {
 		return nil, err
 	}
