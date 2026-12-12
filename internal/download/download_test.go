@@ -74,6 +74,7 @@ func TestDownloadRetryResume(t *testing.T) {
 		var from int
 		_, _ = fmt.Sscanf(r.Header.Get("Range"), "bytes=%d-", &from)
 		w.Header().Set("Content-Length", strconv.Itoa(len(full)-from))
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", from, len(full)-1, len(full)))
 		w.WriteHeader(http.StatusPartialContent)
 		_, _ = w.Write([]byte(full[from:]))
 	}))
@@ -113,5 +114,88 @@ func TestDownloadRetryExhausted(t *testing.T) {
 	}
 	if retries != 2 {
 		t.Errorf("retries = %d, want 2 (attempts-1)", retries)
+	}
+}
+
+func TestRangeValidation(t *testing.T) {
+	for _, tc := range []struct {
+		header string
+		length int64
+		valid  bool
+	}{
+		{"bytes 3-5/9", 3, true}, {"bytes 3-8/9", -1, true}, {"bytes 3-9/9", 7, false}, {"bytes 0-5/9", 6, false}, {"bytes 3-5/9", 2, false}, {"bytes 3-2/9", 0, false}, {"bytes 3-5/*", 3, false}, {"", 3, false},
+	} {
+		if _, _, err := parseRange(tc.header, 3, tc.length); (err == nil) != tc.valid {
+			t.Errorf("%+v: %v", tc, err)
+		}
+	}
+}
+
+func TestResumeShortSegment(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Range", "bytes 3-5/9")
+		w.WriteHeader(http.StatusPartialContent)
+		_, _ = w.Write([]byte("def"))
+	}))
+	defer srv.Close()
+	p := filepath.Join(t.TempDir(), "partial")
+	if err := os.WriteFile(p, []byte("abc"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := Download(t.Context(), srv.URL, p, &Options{Attempts: 1}); err == nil {
+		t.Fatal("accepted 6/9 bytes")
+	}
+}
+
+func TestResumeChangedEntity(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		switch calls {
+		case 1:
+			w.Header().Set("ETag", "\"old\"")
+			w.Header().Set("Content-Length", "6")
+			_, _ = w.Write([]byte("abc"))
+		case 2:
+			if r.Header.Get("If-Range") != "\"old\"" {
+				t.Error("missing If-Range")
+			}
+			w.Header().Set("ETag", "\"new\"")
+			w.Header().Set("Content-Range", "bytes 3-5/6")
+			w.WriteHeader(http.StatusPartialContent)
+			_, _ = w.Write([]byte("def"))
+		default:
+			if r.Header.Get("Range") != "" {
+				t.Error("expected full restart")
+			}
+			_, _ = w.Write([]byte("newest"))
+		}
+	}))
+	defer srv.Close()
+	p := filepath.Join(t.TempDir(), "file")
+	if err := Download(t.Context(), srv.URL, p, &Options{Attempts: 3, Backoff: time.Millisecond}); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := os.ReadFile(p); err != nil || string(data) != "newest" {
+		t.Fatalf("got %q: %v", data, err)
+	}
+}
+
+func TestIdleTimeout(t *testing.T) {
+	for _, body := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if body {
+				_, _ = w.Write([]byte("abc"))
+				w.(http.Flusher).Flush()
+			}
+			<-r.Context().Done()
+		}))
+		ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+		err := Download(ctx, srv.URL, filepath.Join(t.TempDir(), "file"), &Options{Attempts: 1, IdleTimeout: 100 * time.Millisecond})
+		if err != context.DeadlineExceeded || ctx.Err() != nil {
+			t.Errorf("expected idle timeout, got %v (parent %v)", err, ctx.Err())
+		}
+		cancel()
+		srv.Close()
 	}
 }

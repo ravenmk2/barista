@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"time"
 )
 
 // ResolveFileName issues a HEAD request for rawURL (following redirects) and
@@ -15,6 +16,8 @@ import (
 // and finalURL is rawURL, so callers fall back to a synthesized name and let
 // the GET surface real network errors.
 func ResolveFileName(ctx context.Context, rawURL string) (name string, finalURL string, err error) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodHead, rawURL, nil)
 	if err != nil {
 		return "", rawURL, err
