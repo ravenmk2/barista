@@ -11,28 +11,31 @@ type Task[T any] struct {
 }
 
 func Run[T any](ctx context.Context, tasks []Task[T], parallel int, onResult func(idx int, res T)) []T {
-	if parallel < 1 {
-		parallel = 1
-	}
 	results := make([]T, len(tasks))
-	sem := make(chan struct{}, parallel)
 	var wg sync.WaitGroup
-	var cbMu sync.Mutex
-	for i, t := range tasks {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			sem <- struct{}{}
-			defer func() { <-sem }()
-			res := t.Run(ctx)
-			results[i] = res
-			if onResult != nil {
-				cbMu.Lock()
-				onResult(i, res)
-				cbMu.Unlock()
+	var dispatch, callback sync.Mutex
+	next := 0
+	for range min(max(1, parallel), len(tasks)) {
+		wg.Go(func() {
+			for {
+				dispatch.Lock()
+				if next >= len(tasks) || ctx.Err() != nil {
+					dispatch.Unlock()
+					return
+				}
+				i := next
+				next++
+				dispatch.Unlock()
+				res := tasks[i].Run(ctx)
+				results[i] = res
+				if onResult != nil {
+					callback.Lock()
+					onResult(i, res)
+					callback.Unlock()
+				}
 			}
-		}()
+		})
 	}
 	wg.Wait()
-	return results
+	return results[:next]
 }

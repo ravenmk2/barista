@@ -8,6 +8,8 @@ git 域：exec 封装、单仓库操作（含 Clone）、默认分支解析。
 
 ## 行为规则
 
+- 进度面板被 q 或 Ctrl+C 中断后取消运行中的任务，等待 worker 退出并返回 1。
+
 - 默认分支解析链（`internal/gitrun/branch.go`）：repo → top → origin-head → probe(main / master / trunk)，**逐级回退**——候选分支在该仓库无真实 ref 时落到下一级，而不是失败；全落空才报 DEFAULT_BRANCH_UNRESOLVED
 - 批处理只操作检出根，普通子目录不会借用上级仓库。fetch 和 pull 显式 false 传入 --no-prune 或 --no-rebase，flag 与工作区偏好均缺省时沿用 Git 配置。空仓库首次 pull 按完整新历史统计提交。
 - status 的 detail.aheadKnown 表示能否比较上游。push 遇已配置但本地跟踪引用缺失时报 UPSTREAM_MISSING（exit 1），先 fetch 刷新或传 --allow-missing-upstream 允许普通推送，可能重建分支。没有配置上游时仍自动建立跟踪，--tags 行为不变。

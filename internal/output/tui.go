@@ -2,9 +2,9 @@ package output
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"strings"
-	"sync"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -14,16 +14,17 @@ type resultMsg struct{ res Result }
 type finishMsg struct{}
 
 type model struct {
-	command  string
-	names    []string
-	palette  Palette
-	started  chan struct{}
-	running  []string
-	ok       int
-	skipped  int
-	failed   int
-	height   int
-	finished bool
+	command   string
+	names     []string
+	palette   Palette
+	started   chan struct{}
+	running   []string
+	ok        int
+	skipped   int
+	failed    int
+	height    int
+	finished  bool
+	completed bool
 }
 
 func (m model) Init() tea.Cmd {
@@ -62,6 +63,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case finishMsg:
+		m.completed = true
 		m.finished = true
 		return m, tea.Quit
 	}
@@ -142,19 +144,17 @@ func (m model) icon(s Status) string {
 type Panel struct {
 	prog      *tea.Program
 	m         model
-	mu        sync.Mutex
-	alive     bool
 	nameWidth int
 }
 
-func NewPanel(command string, names []string, palette Palette) *Panel {
+func NewPanel(ctx context.Context, command string, names []string, palette Palette) *Panel {
 	m := model{
 		command: command,
 		names:   names,
 		palette: palette,
 		started: make(chan struct{}),
 	}
-	return &Panel{prog: tea.NewProgram(m), m: m, alive: true, nameWidth: NameWidth(names)}
+	return &Panel{prog: tea.NewProgram(m, tea.WithContext(ctx)), m: m, nameWidth: NameWidth(names)}
 }
 
 func (p *Panel) Started() <-chan struct{} { return p.m.started }
@@ -165,20 +165,18 @@ func (p *Panel) OnResult(_ int, res Result) {
 	p.prog.Send(resultMsg{res})
 	var buf bytes.Buffer
 	NewTextRenderer(&buf, p.m.command, p.m.palette, p.nameWidth).OnResult(0, res)
-	p.mu.Lock()
-	alive := p.alive
-	p.mu.Unlock()
-	if alive {
-		p.prog.Println(strings.TrimRight(buf.String(), "\n"))
-	}
+	p.prog.Send(tea.Println(strings.TrimRight(buf.String(), "\n"))())
 }
 
 func (p *Panel) Finish() { p.prog.Send(finishMsg{}) }
 
 func (p *Panel) Wait() error {
-	_, err := p.prog.Run()
-	p.mu.Lock()
-	p.alive = false
-	p.mu.Unlock()
-	return err
+	final, err := p.prog.Run()
+	if err != nil {
+		return err
+	}
+	if m, ok := final.(model); !ok || !m.completed {
+		return context.Canceled
+	}
+	return nil
 }

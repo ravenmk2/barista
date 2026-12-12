@@ -19,6 +19,7 @@ const (
 	CodeUpstreamMissing         = "UPSTREAM_MISSING"
 	CodeNothingToPush           = "NOTHING_TO_PUSH"
 	CodeDefaultBranchUnresolved = "DEFAULT_BRANCH_UNRESOLVED"
+	CodeInterrupted             = "INTERRUPTED"
 	CodeGitError                = "GIT_ERROR"
 	CodeConfigError             = "CONFIG_ERROR"
 	CodeNoMatchingRepos         = "NO_MATCHING_REPOS"

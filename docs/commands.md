@@ -117,6 +117,8 @@ barista init --repo-base-url git@github.com:org/ --scan
 | `--label` | 按 label 选仓库，可重复，取并集          |
 | `--repo`  | 按 name 选仓库，可重复，与 label 取并集  |
 
+终端进度面板按 q 或 Ctrl+C 取消执行，停止派发待处理仓库，等待已启动任务退出后返回 1。
+
 不给选择器时作用于全部仓库；无匹配报 `NO_MATCHING_REPOS`（exit 2）。
 
 ### 子命令

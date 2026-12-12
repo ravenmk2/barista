@@ -31,7 +31,7 @@ func NewCmd(exit *int) *cobra.Command {
 			"Every subcommand applies the same per-repo loop: select repos, run the operation concurrently, and report one result (ok, skipped, or failed) per repo.\n" +
 			"Repo selection: all repos by default; narrow with --repo <name> or --label <label> (both repeatable, union).\n" +
 			"Concurrency: --parallel caps concurrent repo operations (default 10, overridable via the workspace/user parallel setting).\n" +
-			"Output: a terminal shows a live progress panel followed by per-repo lines and a summary; piped output is plain text; --json writes a {\"schemaVersion\":1,...} envelope to stdout.\n" +
+			"Output: a terminal shows a live progress panel followed by per-repo lines and a summary (q or Ctrl+C cancels the batch and exits 1); piped output is plain text; --json writes a {\"schemaVersion\":1,...} envelope to stdout.\n" +
 			"Exit codes: 0 when no repo fails, 1 when at least one repo operation fails, 2 for usage or workspace/config errors.\n" +
 			"Skipped repos (e.g. not cloned yet) never fail the run: run \"barista git clone\" to materialize missing checkouts, then \"barista git status\" for an offline overview."},
 		Example: `  barista git status
@@ -109,7 +109,6 @@ func execute(cmd *cobra.Command, action string, op repoOp) {
 	tasks := make([]runner.Task[output.Result], len(repos))
 	names := make([]string, len(repos))
 	for i, repo := range repos {
-		repo := repo
 		names[i] = repo.Name
 		tasks[i] = runner.Task[output.Result]{
 			Name: repo.Name,
@@ -129,7 +128,7 @@ func execute(cmd *cobra.Command, action string, op repoOp) {
 	color := output.ColorEnabled(cfg.Color)
 	palette := output.NewPalette(color, cfg.ColorProfile)
 	if output.StdoutIsTerminal() {
-		panel := output.NewPanel(command, names, palette)
+		panel := output.NewPanel(ctx, command, names, palette)
 		for i := range tasks {
 			name, run := tasks[i].Name, tasks[i].Run
 			tasks[i].Run = func(ctx context.Context) output.Result {
@@ -137,29 +136,13 @@ func execute(cmd *cobra.Command, action string, op repoOp) {
 				return run(ctx)
 			}
 		}
-		var mu sync.Mutex
-		collected := make([]output.Result, len(tasks))
-		go func() {
-			<-panel.Started()
-			runner.Run(ctx, tasks, parallel, func(i int, res output.Result) {
-				mu.Lock()
-				collected[i] = res
-				mu.Unlock()
-				panel.OnResult(i, res)
-			})
-			panel.Finish()
-		}()
-		_ = panel.Wait()
-		mu.Lock()
-		var final []output.Result
-		for _, res := range collected {
-			if res.Name != "" {
-				final = append(final, res)
-			}
-		}
-		mu.Unlock()
+		final, err := runPanel(ctx, panel, tasks, parallel)
 		output.NewTextRenderer(os.Stdout, command, palette, output.NameWidth(names)).Finish(final)
 		*exitCode = output.ExitCode(final)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "barista: %s: %v\n", output.CodeInterrupted, err)
+			*exitCode = 1
+		}
 		return
 	}
 	tr := output.NewTextRenderer(os.Stdout, command, palette, output.NameWidth(names))
@@ -218,4 +201,29 @@ func selectRepos(cmd *cobra.Command, ws *workspace.Workspace) ([]workspace.Repo,
 		}
 	}
 	return matched, nil
+}
+
+type progressPanel interface {
+	Started() <-chan struct{}
+	OnResult(int, output.Result)
+	Finish()
+	Wait() error
+}
+
+func runPanel(parent context.Context, panel progressPanel, tasks []runner.Task[output.Result], parallel int) ([]output.Result, error) {
+	ctx, cancel := context.WithCancel(parent)
+	done := make(chan []output.Result, 1)
+	go func() {
+		select {
+		case <-ctx.Done():
+			done <- nil
+		case <-panel.Started():
+			results := runner.Run(ctx, tasks, parallel, panel.OnResult)
+			panel.Finish()
+			done <- results
+		}
+	}()
+	err := panel.Wait()
+	cancel()
+	return <-done, err
 }
