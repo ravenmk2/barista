@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 
+	"barista/internal/configfile"
 	"barista/internal/download"
 	"barista/internal/output"
 )
@@ -233,6 +234,24 @@ func InstallResolved(ctx context.Context, reg *Registry, regPath string, match A
 	if err := download.Extract(tmpPath, tmpDest); err != nil {
 		_ = os.RemoveAll(tmpDest)
 		return nil, &output.ErrInfo{Code: output.CodeNodeInstallFailed, Message: err.Error()}
+	}
+	unlock, err := configfile.Lock(regPath)
+	if err != nil {
+		_ = os.RemoveAll(tmpDest)
+		return nil, configError("cannot lock registry: %v", err)
+	}
+	defer unlock()
+	if _, err := os.Stat(regPath); !os.IsNotExist(err) {
+		latest, e := Load(regPath)
+		if e != nil {
+			_ = os.RemoveAll(tmpDest)
+			return nil, e
+		}
+		if latest.InstallDir != reg.InstallDir || latest.Find(name) != nil {
+			_ = os.RemoveAll(tmpDest)
+			return nil, configError("installation target changed during download; retry the command")
+		}
+		*reg = *latest
 	}
 	if err := os.Rename(tmpDest, destDir); err != nil {
 		_ = os.RemoveAll(tmpDest)

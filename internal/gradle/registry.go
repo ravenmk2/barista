@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"barista/internal/configfile"
 	"barista/internal/output"
 )
 
@@ -48,7 +49,7 @@ func Load(path string) (*Registry, *output.ErrInfo) {
 	if err != nil {
 		return nil, configError("cannot read %s: %v", filepath.ToSlash(path), err)
 	}
-	if err := json.Unmarshal(data, reg); err != nil {
+	if err := configfile.Decode(data, reg); err != nil {
 		return nil, configError("invalid %s: %v", filepath.ToSlash(path), err)
 	}
 	if reg.InstallDir != "" {
@@ -86,30 +87,8 @@ func (r *Registry) Save(path string) *output.ErrInfo {
 		return configError("cannot encode registry: %v", err)
 	}
 	data = append(data, '\n')
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return configError("cannot create %s: %v", filepath.ToSlash(dir), err)
-	}
-	tmp, err := os.CreateTemp(dir, "gradle.json.*")
-	if err != nil {
+	if err := configfile.Write(path, data); err != nil {
 		return configError("cannot write %s: %v", filepath.ToSlash(path), err)
-	}
-	tmpName := tmp.Name()
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpName)
-		return configError("cannot write %s: %v", filepath.ToSlash(path), err)
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpName)
-		return configError("cannot write %s: %v", filepath.ToSlash(path), err)
-	}
-	if err := os.Rename(tmpName, path); err != nil {
-		_ = os.Remove(path)
-		if err := os.Rename(tmpName, path); err != nil {
-			_ = os.Remove(tmpName)
-			return configError("cannot write %s: %v", filepath.ToSlash(path), err)
-		}
 	}
 	return nil
 }

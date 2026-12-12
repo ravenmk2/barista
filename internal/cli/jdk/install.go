@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/doc"
+	"barista/internal/configfile"
 	"barista/internal/download"
 	"barista/internal/jdk"
 	"barista/internal/output"
@@ -197,6 +198,24 @@ func installCmd() *cobra.Command {
 				failRes(&output.ErrInfo{Code: output.CodeJDKInstallFailed, Message: err.Error()})
 				return nil
 			}
+			unlock, err := configfile.Lock(regPath)
+			if err != nil {
+				_ = os.RemoveAll(tmpDest)
+				fail(cmd, &output.ErrInfo{Code: output.CodeConfigError, Message: err.Error()})
+				return nil
+			}
+			defer unlock()
+			latest, _, ok := loadRegistry(cmd)
+			if !ok {
+				_ = os.RemoveAll(tmpDest)
+				return nil
+			}
+			if latest.InstallDir != reg.InstallDir || latest.Find(name) != nil {
+				_ = os.RemoveAll(tmpDest)
+				fail(cmd, &output.ErrInfo{Code: output.CodeConfigError, Message: "installation target changed during download; retry the command"})
+				return nil
+			}
+			reg = latest
 			if err := os.Rename(tmpDest, destDir); err != nil {
 				_ = os.RemoveAll(tmpDest)
 				failRes(&output.ErrInfo{Code: output.CodeJDKInstallFailed, Message: err.Error()})

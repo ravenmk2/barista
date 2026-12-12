@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"barista/internal/configfile"
 )
 
 type Properties map[string]any
@@ -48,7 +50,7 @@ func LoadProperties(path string) (Properties, error) {
 		return nil, &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot read %s: %v", filepath.ToSlash(path), err)}
 	}
 	var props map[string]any
-	if err := json.Unmarshal(data, &props); err != nil {
+	if err := configfile.Decode(data, &props); err != nil {
 		return nil, &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("invalid %s: %v", filepath.ToSlash(path), err)}
 	}
 	for k, v := range props {
@@ -62,18 +64,26 @@ func LoadProperties(path string) (Properties, error) {
 }
 
 func SetProperty(path, key, value string) error {
-	doc := map[string]any{}
+	unlock, err := lockConfig(path)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	doc := map[string]json.RawMessage{}
 	data, err := os.ReadFile(path)
 	switch {
 	case os.IsNotExist(err):
 	case err != nil:
 		return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot read %s: %v", filepath.ToSlash(path), err)}
 	default:
-		if err := json.Unmarshal(data, &doc); err != nil {
+		if err := configfile.Decode(data, &doc); err != nil {
 			return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("invalid %s: %v", filepath.ToSlash(path), err)}
 		}
 	}
-	doc[key] = value
+	doc[key], err = json.Marshal(value)
+	if err != nil {
+		return &LoadError{Code: "CONFIG_ERROR", Message: err.Error()}
+	}
 	out, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
 		return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot encode %s: %v", filepath.ToSlash(path), err)}

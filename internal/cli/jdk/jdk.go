@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/doc"
+	"barista/internal/cli/registry"
 	"barista/internal/jdk"
 	"barista/internal/output"
 	"barista/internal/workspace"
@@ -29,22 +30,23 @@ func NewCmd(exit *int) *cobra.Command {
 			"Temurin downloads can go through a download mirror (config download.mirror / jdk.download.mirror, or --mirror on install/download) with one automatic fallback to the official source; presets: cn, tuna, huawei, tencent; official disables mirroring.\n" +
 			"Exit codes: 0 success, 1 an operation failed, 2 usage or config error. Non-TTY runs never prompt (uninstall requires --yes)."},
 	}
+	write := registry.Writer(jdk.RegistryPath, fail)
 	cmd.AddCommand(
 		listCmd(),
-		addCmd(),
-		removeCmd(),
-		setDefaultCmd(),
-		setInstallDirCmd(),
+		write(addCmd()),
+		write(removeCmd()),
+		write(setDefaultCmd()),
+		write(setInstallDirCmd()),
 		useCmd(),
 		whichCmd(),
 		pathCmd(),
 		homeCmd(),
 		envCmd(),
-		discoverCmd(),
+		write(discoverCmd()),
 		installCmd(),
 		downloadCmd(),
 		availableCmd(),
-		uninstallCmd(),
+		write(uninstallCmd()),
 	)
 	return cmd
 }

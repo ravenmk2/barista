@@ -11,6 +11,7 @@ import (
 
 	"barista/internal/cli/comp"
 	"barista/internal/cli/doc"
+	"barista/internal/cli/registry"
 	"barista/internal/download"
 	"barista/internal/node"
 	"barista/internal/output"
@@ -40,18 +41,19 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd.Flags().String("node", "", "Node.js spec (registry name or version) used to run node; overrides every config level")
 	_ = cmd.RegisterFlagCompletionFunc("node", comp.Fn(comp.NodeSpecs))
 	cmd.Flags().Bool("dry-run", false, "print the resolved Node.js and full command line without executing")
+	write := registry.Writer(node.RegistryPath, fail)
 	cmd.AddCommand(
 		listCmd(),
-		addCmd(),
-		removeCmd(),
-		setDefaultCmd(),
-		setInstallDirCmd(),
+		write(addCmd()),
+		write(removeCmd()),
+		write(setDefaultCmd()),
+		write(setInstallDirCmd()),
 		whichCmd(),
 		pathCmd(),
 		homeCmd(),
 		installCmd(),
 		availableCmd(),
-		uninstallCmd(),
+		write(uninstallCmd()),
 		useCmd(),
 		envCmd(),
 	)

@@ -20,6 +20,11 @@ func Init(root, baseURL, defaultBranch string) (bool, error) {
 		return false, &LoadError{Code: "CONFIG_ERROR", Message: err.Error()}
 	}
 	p := filepath.Join(root, ".barista", "repos.json")
+	unlock, err := lockConfig(p)
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
 	if _, err := os.Stat(p); err == nil {
 		return false, nil
 	}

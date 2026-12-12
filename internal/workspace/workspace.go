@@ -1,13 +1,13 @@
 package workspace
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
 
+	"barista/internal/configfile"
 	"barista/internal/download"
 )
 
@@ -147,7 +147,7 @@ func (w *Workspace) loadRepos() error {
 		return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot read .barista/repos.json: %v", err)}
 	}
 	var rf ReposFile
-	if err := json.Unmarshal(data, &rf); err != nil {
+	if err := configfile.Decode(data, &rf); err != nil {
 		return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("invalid .barista/repos.json: %v", err)}
 	}
 	seen := make(map[string]bool)
@@ -251,7 +251,7 @@ func LoadUserConfig() (ConfigFile, error) {
 
 func parseConfig(data []byte, source string) (ConfigFile, error) {
 	var cf ConfigFile
-	if err := json.Unmarshal(data, &cf); err != nil {
+	if err := configfile.Decode(data, &cf); err != nil {
 		return ConfigFile{}, &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("invalid %s: %v", source, err)}
 	}
 	switch cf.Color {

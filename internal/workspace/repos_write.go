@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"barista/internal/configfile"
 )
 
 // RelativizeURL strips the baseUrl prefix from u so the manifest stays
@@ -34,12 +36,17 @@ func NormalizeURL(u string) string {
 // equivalent URL already exists.
 func AddRepo(root, name, url, path string, labels []string) (repo Repo, appended bool, err error) {
 	p := filepath.Join(root, ".barista", "repos.json")
+	unlock, err := lockConfig(p)
+	if err != nil {
+		return repo, false, err
+	}
+	defer unlock()
 	data, err := os.ReadFile(p)
 	if err != nil {
 		return repo, false, &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot read %s: %v", filepath.ToSlash(p), err)}
 	}
 	var top map[string]json.RawMessage
-	if err := json.Unmarshal(data, &top); err != nil {
+	if err := configfile.Decode(data, &top); err != nil {
 		return repo, false, &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("invalid %s: %v", filepath.ToSlash(p), err)}
 	}
 	var baseURL string
@@ -111,12 +118,17 @@ func AddRepo(root, name, url, path string, labels []string) (repo Repo, appended
 // removed is false when no entry with that name exists.
 func RemoveRepo(root, name string) (repo Repo, removed bool, err error) {
 	p := filepath.Join(root, ".barista", "repos.json")
+	unlock, err := lockConfig(p)
+	if err != nil {
+		return repo, false, err
+	}
+	defer unlock()
 	data, err := os.ReadFile(p)
 	if err != nil {
 		return repo, false, &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot read %s: %v", filepath.ToSlash(p), err)}
 	}
 	var top map[string]json.RawMessage
-	if err := json.Unmarshal(data, &top); err != nil {
+	if err := configfile.Decode(data, &top); err != nil {
 		return repo, false, &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("invalid %s: %v", filepath.ToSlash(p), err)}
 	}
 	var entries []json.RawMessage
@@ -159,29 +171,16 @@ func RemoveRepo(root, name string) (repo Repo, removed bool, err error) {
 }
 
 func writeFileAtomic(path string, out []byte) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot create %s: %v", filepath.ToSlash(filepath.Dir(path)), err)}
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*")
-	if err != nil {
-		return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot write %s: %v", filepath.ToSlash(path), err)}
-	}
-	tmpName := tmp.Name()
-	if _, err := tmp.Write(out); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpName)
-		return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot write %s: %v", filepath.ToSlash(path), err)}
-	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpName)
-		return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot write %s: %v", filepath.ToSlash(path), err)}
-	}
-	if err := os.Rename(tmpName, path); err != nil {
-		_ = os.Remove(path)
-		if err := os.Rename(tmpName, path); err != nil {
-			_ = os.Remove(tmpName)
-			return &LoadError{Code: "CONFIG_ERROR", Message: fmt.Sprintf("cannot write %s: %v", filepath.ToSlash(path), err)}
-		}
+	if err := configfile.Write(path, out); err != nil {
+		return &LoadError{Code: "CONFIG_ERROR", Message: err.Error()}
 	}
 	return nil
+}
+
+func lockConfig(path string) (func(), error) {
+	unlock, err := configfile.Lock(path)
+	if err != nil {
+		return nil, &LoadError{Code: "CONFIG_ERROR", Message: err.Error()}
+	}
+	return unlock, nil
 }

@@ -70,7 +70,8 @@ user 级统一目录 `~/.barista/`（全平台一致，`os.UserHomeDir()` + `.ba
 - workspace 级 `<workspace>/.barista/`：`config.json`（与 user 级同 schema，覆盖 user 级）、`repos.json`（仓库清单，纯事实）、`properties.json`（workspace 级偏好 KV，仅 workspace 级存在）
 - 优先级（低→高）：内置默认 → user level → workspace level（config.json + properties.json，含 git.* 键）→ repo properties（per-repo 值）→ 命令行 flag；bool flag 用 `cmd.Flags().Changed()` 判断是否显式设置
 - 归属判定规则：**客观事实**（baseUrl、defaultBranch、repos）放 repos.json 顶层字段；**workspace 级行为/环境偏好**（`git.fetch.prune`、`jdk`、`node`、`maven.*`、`gradle.*` 等）放 properties.json。拿不准时按此规则裁决。键命名约定：跨域工具链声明用裸名（`jdk`、`node`），域专属偏好用点分前缀（`maven.*`、`gradle.*`、`git.*`）
-- 所有层级对未知字段宽容（忽略）
+- 所有层级对未知字段宽容（忽略），配置顶层必须是对象
+- 工作区清单、偏好与工具链注册表使用同目录的隐藏锁文件（如 .repos.json.lock）串行化读改写，进程退出自动释放锁。安装在下载和解压后加锁并重新读取注册表。临时文件替换失败时保留原文件。
 
 ## 行为规则
 

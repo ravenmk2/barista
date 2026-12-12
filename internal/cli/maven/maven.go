@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"barista/internal/cli/doc"
+	"barista/internal/cli/registry"
 	"barista/internal/jdk"
 	"barista/internal/maven"
 	"barista/internal/output"
@@ -31,20 +32,21 @@ func NewCmd(exit *int) *cobra.Command {
 			"Non-TTY runs never prompt; install and uninstall name the flag that pre-answers their question: --yes.\n" +
 			"Text results go to stdout, diagnostics to stderr; --json switches stdout to the {\"schemaVersion\":1,\"command\":...,\"results\":[...]} envelope. Exit codes: 0 success, 1 an operation failed, 2 usage/config error."},
 	}
+	write := registry.Writer(maven.RegistryPath, fail)
 	cmd.AddCommand(
 		listCmd(),
-		addCmd(),
-		removeCmd(),
-		setDefaultCmd(),
-		setJdkCmd(),
-		setInstallDirCmd(),
+		write(addCmd()),
+		write(removeCmd()),
+		write(setDefaultCmd()),
+		write(setJdkCmd()),
+		write(setInstallDirCmd()),
 		whichCmd(),
 		pathCmd(),
 		homeCmd(),
-		discoverCmd(),
+		write(discoverCmd()),
 		installCmd(),
 		availableCmd(),
-		uninstallCmd(),
+		write(uninstallCmd()),
 		configCmd(),
 	)
 	return cmd

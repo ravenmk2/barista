@@ -11,6 +11,7 @@ import (
 
 	"barista/internal/cli/comp"
 	"barista/internal/cli/doc"
+	"barista/internal/cli/registry"
 	"barista/internal/gradle"
 	"barista/internal/jdk"
 	"barista/internal/output"
@@ -43,20 +44,21 @@ func NewCmd(exit *int) *cobra.Command {
 	cmd.Flags().String("jdk", "", "JDK spec (registry name or major version) used to run Gradle; overrides every config level")
 	_ = cmd.RegisterFlagCompletionFunc("jdk", comp.Fn(comp.JdkSpecs))
 	cmd.Flags().Bool("dry-run", false, "print the resolved environment and full command line without executing")
+	write := registry.Writer(gradle.RegistryPath, fail)
 	cmd.AddCommand(
 		listCmd(),
-		addCmd(),
-		removeCmd(),
-		setDefaultCmd(),
-		setJdkCmd(),
-		setInstallDirCmd(),
+		write(addCmd()),
+		write(removeCmd()),
+		write(setDefaultCmd()),
+		write(setJdkCmd()),
+		write(setInstallDirCmd()),
 		whichCmd(),
 		pathCmd(),
 		homeCmd(),
-		discoverCmd(),
+		write(discoverCmd()),
 		installCmd(),
 		availableCmd(),
-		uninstallCmd(),
+		write(uninstallCmd()),
 		configCmd(),
 	)
 	return cmd
