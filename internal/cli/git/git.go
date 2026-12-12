@@ -113,7 +113,12 @@ func execute(cmd *cobra.Command, action string, op repoOp) {
 		tasks[i] = runner.Task[output.Result]{
 			Name: repo.Name,
 			Run: func(ctx context.Context) output.Result {
-				return op(ctx, ws, repo)
+				res := op(ctx, ws, repo)
+				if ctx.Err() != nil && res.Status != output.StatusOK {
+					res.Status = output.StatusFailed
+					res.Error = &output.ErrInfo{Code: output.CodeInterrupted, Message: ctx.Err().Error()}
+				}
+				return res
 			},
 		}
 	}
@@ -121,8 +126,14 @@ func execute(cmd *cobra.Command, action string, op repoOp) {
 
 	if jsonOut {
 		results := runner.Run(ctx, tasks, parallel, nil)
-		_ = output.WriteJSON(os.Stdout, output.NewEnvelope(command, filepath.ToSlash(ws.Root), results))
+		envelope := output.NewEnvelope(command, filepath.ToSlash(ws.Root), results)
 		*exitCode = output.ExitCode(results)
+		if ctx.Err() != nil {
+			envelope.Success = false
+			envelope.Error = &output.ErrInfo{Code: output.CodeInterrupted, Message: ctx.Err().Error()}
+			*exitCode = 1
+		}
+		_ = output.WriteJSON(os.Stdout, envelope)
 		return
 	}
 	color := output.ColorEnabled(cfg.Color)
@@ -161,6 +172,10 @@ func execute(cmd *cobra.Command, action string, op repoOp) {
 	results := runner.Run(ctx, tasks, parallel, tr.OnResult)
 	tr.Finish(results)
 	*exitCode = output.ExitCode(results)
+	if ctx.Err() != nil {
+		fmt.Fprintf(os.Stderr, "barista: %s: %v\n", output.CodeInterrupted, ctx.Err())
+		*exitCode = 1
+	}
 }
 
 func selectRepos(cmd *cobra.Command, ws *workspace.Workspace) ([]workspace.Repo, *output.ErrInfo) {

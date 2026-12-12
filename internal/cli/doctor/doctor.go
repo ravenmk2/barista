@@ -56,6 +56,9 @@ func NewCmd(exit *int) *cobra.Command {
 				}
 				results = append(results, runner.Run(cmd.Context(), tasks, parallel, nil)...)
 			}
+			if err := cmd.Context().Err(); err != nil {
+				results = append(results, failed("doctor", "user", "interrupted", output.CodeInterrupted, err.Error(), ""))
+			}
 			render(cmd, results)
 			*exitCode = output.ExitCode(results)
 			return nil

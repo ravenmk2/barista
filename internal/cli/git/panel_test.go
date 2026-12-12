@@ -14,6 +14,7 @@ func (p interruptPanel) Started() <-chan struct{}    { return p.start }
 func (p interruptPanel) OnResult(int, output.Result) {}
 func (p interruptPanel) Finish()                     {}
 func (p interruptPanel) Wait() error                 { <-p.interrupt; return context.Canceled }
+
 func TestInterruptedPanel(t *testing.T) {
 	p := interruptPanel{make(chan struct{}), make(chan struct{})}
 	close(p.start)
@@ -32,6 +33,7 @@ func TestInterruptedPanel(t *testing.T) {
 		t.Fatalf("results=%v err=%v stopped=%v", results, err, stopped)
 	}
 }
+
 func TestPanelStartupFailure(t *testing.T) {
 	p := interruptPanel{make(chan struct{}), make(chan struct{})}
 	close(p.interrupt)

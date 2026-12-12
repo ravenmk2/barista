@@ -69,6 +69,10 @@ func discoverCmd() *cobra.Command {
 				}
 			}
 			outcomes := runner.Run(cmd.Context(), tasks, parallel, nil)
+			if err := cmd.Context().Err(); err != nil {
+				failResult(cmd, p, output.Result{Name: "discover", Action: "discover", Status: output.StatusFailed, Error: &output.ErrInfo{Code: output.CodeInterrupted, Message: err.Error()}})
+				return nil
+			}
 
 			results := make([]output.Result, 0, len(outcomes))
 			registered, skipped, failed := 0, 0, 0
